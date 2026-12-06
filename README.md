@@ -18,6 +18,16 @@
 
 ** If this is done, Army Ant's XP/GP will increase to 6XP/7GP so they are more in line with other enemies in its' class.  Also, Metal Babbles and Metal Slime's attributes will change so they have a very high chance of running, in line with other Dragon Warrior games.
 
+## Building
+Requires the [.NET SDK](https://dotnet.microsoft.com/download) (6.0 or later) on Windows. Visual Studio is optional.
+
+```
+cd DW2Randomizer
+dotnet build -c Release
+```
+
+The executable is written to `DW2Randomizer/bin/Release/net452/DW2Randomizer.exe`. The app still targets .NET Framework 4.5.2, so existing seeds and flags produce the same ROMs.
+
 ## To Do/Wishlist
 - Figure out a way to adjust the interface so magic can be randomized effectively without UI confusion.
 - Reduce the map to 192x192, 128x128, and 64x64, so completion time can be drastically reduced.
