@@ -34,8 +34,6 @@
 			this.btnBrowse = new System.Windows.Forms.Button();
 			this.label2 = new System.Windows.Forms.Label();
 			this.lblSHAChecksum = new System.Windows.Forms.Label();
-			this.label4 = new System.Windows.Forms.Label();
-			this.lblReqChecksum = new System.Windows.Forms.Label();
 			this.radSlightIntensity = new System.Windows.Forms.RadioButton();
 			this.radModerateIntensity = new System.Windows.Forms.RadioButton();
 			this.radHeavyIntensity = new System.Windows.Forms.RadioButton();
@@ -134,7 +132,7 @@
 			this.label2.Name = "label2";
 			this.label2.Size = new System.Drawing.Size(88, 13);
 			this.label2.TabIndex = 3;
-			this.label2.Text = "SHA1 Checksum";
+			this.label2.Text = "Vanilla ROM Checksum";
 			// 
 			// lblSHAChecksum
 			// 
@@ -144,24 +142,6 @@
 			this.lblSHAChecksum.Size = new System.Drawing.Size(247, 13);
 			this.lblSHAChecksum.TabIndex = 4;
 			this.lblSHAChecksum.Text = "????????????????????????????????????????";
-			// 
-			// label4
-			// 
-			this.label4.AutoSize = true;
-			this.label4.Location = new System.Drawing.Point(13, 102);
-			this.label4.Name = "label4";
-			this.label4.Size = new System.Drawing.Size(50, 13);
-			this.label4.TabIndex = 5;
-			this.label4.Text = "Required";
-			// 
-			// lblReqChecksum
-			// 
-			this.lblReqChecksum.AutoSize = true;
-			this.lblReqChecksum.Location = new System.Drawing.Point(119, 102);
-			this.lblReqChecksum.Name = "lblReqChecksum";
-			this.lblReqChecksum.Size = new System.Drawing.Size(238, 13);
-			this.lblReqChecksum.TabIndex = 6;
-			this.lblReqChecksum.Text = "f464c7045a489a248686e92164fde2903cfd013e";
 			// 
 			// radSlightIntensity
 			// 
@@ -798,15 +778,13 @@
 			this.Controls.Add(this.radHeavyIntensity);
 			this.Controls.Add(this.radModerateIntensity);
 			this.Controls.Add(this.radSlightIntensity);
-			this.Controls.Add(this.lblReqChecksum);
-			this.Controls.Add(this.label4);
 			this.Controls.Add(this.lblSHAChecksum);
 			this.Controls.Add(this.label2);
 			this.Controls.Add(this.btnBrowse);
 			this.Controls.Add(this.label1);
 			this.Controls.Add(this.txtFileName);
 			this.Name = "Form1";
-			this.Text = "Dragon Warrior 2 Randomizer 2.10.6";
+			this.Text = "Dragon Warrior 2 Randomizer 2.10.6a";
 			this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.Form1_FormClosing);
 			this.Load += new System.EventHandler(this.Form1_Load);
 			this.tabAll.ResumeLayout(false);
@@ -827,8 +805,6 @@
         private System.Windows.Forms.Button btnBrowse;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label lblSHAChecksum;
-        private System.Windows.Forms.Label label4;
-        private System.Windows.Forms.Label lblReqChecksum;
         private System.Windows.Forms.RadioButton radSlightIntensity;
         private System.Windows.Forms.RadioButton radModerateIntensity;
         private System.Windows.Forms.RadioButton radHeavyIntensity;

@@ -129,6 +129,13 @@ namespace DW2Randomizer
         int[] midenX = new int[4];
         int[] midenY = new int[4];
 
+        // SHA-1s of accepted vanilla Dragon Warrior II (U) dumps; they differ only in the iNES header (2.10.6a).
+        static readonly string[] vanillaChecksums = {
+            "3e5e86ad3aacea6eae95c36e43980bc33418cfb0",
+            "f464c7045a489a248686e92164fde2903cfd013e",
+            "d77a4f66e7314f3e67c1ac647de3b72dd681a9e3"
+        };
+
         public Form1()
         {
             InitializeComponent();
@@ -2494,7 +2501,7 @@ namespace DW2Randomizer
 
         private void btnRandomize_Click(object sender, EventArgs e)
         {
-            if (lblSHAChecksum.Text != lblReqChecksum.Text)
+            if (Array.IndexOf(vanillaChecksums, lblSHAChecksum.Text) < 0)
             {
                 if (MessageBox.Show("The checksum of the ROM does not match the required checksum.  Patch anyway?", "Checksum mismatch", MessageBoxButtons.YesNo) == DialogResult.No)
                     return;
@@ -4204,6 +4211,7 @@ namespace DW2Randomizer
                 romData = File.ReadAllBytes(txtFileName.Text);
                 if (extra)
                     romData2 = File.ReadAllBytes(txtCompare.Text);
+                setROMHeader(extra);
             }
             catch
             {
@@ -4211,6 +4219,15 @@ namespace DW2Randomizer
                 return false;
             }
             return true;
+        }
+
+        // Normalize the iNES header so dumps that differ only in header bytes produce identical output (2.10.6a).
+        private void setROMHeader(bool extra)
+        {
+            byte[] header = { 0x4E, 0x45, 0x53, 0x1A, 0x10, 0x00, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+            Array.Copy(header, 0, romData, 0, header.Length);
+            if (extra)
+                Array.Copy(header, 0, romData2, 0, header.Length);
         }
 
         private void saveRom(bool calcChecksum)
