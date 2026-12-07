@@ -8,7 +8,8 @@
 
 <div class="screen">
     <header class="top">
-        <h1>DRAGON WARRIOR II<br />RANDOMIZER</h1>
+        <h1><RomText Text="DRAGON WARRIOR II" Scale="3" /><br /><RomText Text="RANDOMIZER" Scale="3" /></h1>
+        <span class="heroes" aria-hidden="true"><span class="hero h0"></span><span class="hero h1"></span><span class="hero h2"></span></span>
         <span class="ver">2.10.6a</span>
     </header>
 
@@ -221,7 +222,7 @@
         var stored = await JS.InvokeAsync<string?>("dw2r.load", RomKey);
         if (stored != null)
         {
-            try { SetRom(Convert.FromBase64String(stored), await JS.InvokeAsync<string?>("dw2r.load", RomNameKey) ?? "saved ROM"); }
+            try { await SetRom(Convert.FromBase64String(stored), await JS.InvokeAsync<string?>("dw2r.load", RomNameKey) ?? "saved ROM"); }
             catch { await JS.InvokeVoidAsync("dw2r.remove", RomKey); }
         }
     }
@@ -286,7 +287,7 @@
             using var stream = e.File.OpenReadStream(maxAllowedSize: 1024 * 1024);
             using var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
-            SetRom(ms.ToArray(), e.File.Name);
+            await SetRom(ms.ToArray(), e.File.Name);
             await JS.InvokeVoidAsync("dw2r.save", RomKey, Convert.ToBase64String(rom!));
             await JS.InvokeVoidAsync("dw2r.save", RomNameKey, romName);
         }
@@ -296,17 +297,27 @@
         }
     }
 
-    void SetRom(byte[] bytes, string name)
+    async Task SetRom(byte[] bytes, string name)
     {
         rom = bytes;
         romName = name;
         romSha1 = Convert.ToHexString(SHA1.HashData(bytes)).ToLowerInvariant();
         romIsVanilla = Array.IndexOf(Randomizer.VanillaSha1s, romSha1) >= 0;
+        // The art offsets are only known for the vanilla ROM.
+        try
+        {
+            if (romIsVanilla) await JS.InvokeVoidAsync("dw2r.art.init", bytes);
+            else await JS.InvokeVoidAsync("dw2r.art.clear");
+        }
+        catch (JSException) { /* art is decoration only; the page works without it */ }
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => JS.InvokeVoidAsync("dw2r.art.paint").AsTask();
 
     async Task ForgetRom()
     {
         rom = null; romName = romSha1 = null;
+        await JS.InvokeVoidAsync("dw2r.art.clear");
         await JS.InvokeVoidAsync("dw2r.remove", RomKey);
         await JS.InvokeVoidAsync("dw2r.remove", RomNameKey);
     }
