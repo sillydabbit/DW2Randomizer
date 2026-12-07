@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Kept on .NET Framework 4.5.2 so generated seeds stay byte-identical to the original release. -->
+    <TargetFramework>net452</TargetFramework>
+    <RootNamespace>DW2Randomizer.Core</RootNamespace>
+    <AssemblyName>DW2Randomizer.Core</AssemblyName>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

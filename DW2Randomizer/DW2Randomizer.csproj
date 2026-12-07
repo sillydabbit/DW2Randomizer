@@ -34,4 +34,8 @@
     <None Update="Properties\Settings.settings" Generator="SettingsSingleFileGenerator" LastGenOutput="Settings.Designer.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\DW2Randomizer.Core\DW2Randomizer.Core.csproj" />
+  </ItemGroup>
+
 </Project>
