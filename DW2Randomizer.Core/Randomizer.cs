@@ -124,6 +124,14 @@ namespace DW2Randomizer.Core
 
     public class Randomizer
     {
+        /// <summary>SHA-1s of accepted vanilla Dragon Warrior II (U) dumps, taken before the header is normalized.
+        /// They differ only in the iNES header (2.10.6a).</summary>
+        public static readonly string[] VanillaSha1s = {
+            "3e5e86ad3aacea6eae95c36e43980bc33418cfb0",
+            "f464c7045a489a248686e92164fde2903cfd013e",
+            "d77a4f66e7314f3e67c1ac647de3b72dd681a9e3"
+        };
+
         public static readonly byte[] INesHeader = { 0x4E, 0x45, 0x53, 0x1A, 0x10, 0x00, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 
         readonly RandomizerOptions opt;

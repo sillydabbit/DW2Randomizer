@@ -1,0 +1,17 @@
+<label class="toggle">
+    <input type="checkbox" checked="@Value" @onchange="Changed" />
+    <span class="label">@Label</span>
+    @if (Flag != null)
+    {
+        <span class="flag">@Flag</span>
+    }
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string? Flag { get; set; }
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    Task Changed(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value is true);
+}

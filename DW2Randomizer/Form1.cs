@@ -14,13 +14,6 @@ namespace DW2Randomizer
         byte[] romData2;
         bool loading = true;
 
-        // SHA-1s of accepted vanilla Dragon Warrior II (U) dumps; they differ only in the iNES header (2.10.6a).
-        static readonly string[] vanillaChecksums = {
-            "3e5e86ad3aacea6eae95c36e43980bc33418cfb0",
-            "f464c7045a489a248686e92164fde2903cfd013e",
-            "d77a4f66e7314f3e67c1ac647de3b72dd681a9e3"
-        };
-
         public Form1()
         {
             InitializeComponent();
@@ -97,7 +90,7 @@ namespace DW2Randomizer
 
         private void btnRandomize_Click(object sender, EventArgs e)
         {
-            if (Array.IndexOf(vanillaChecksums, lblSHAChecksum.Text) < 0)
+            if (Array.IndexOf(Randomizer.VanillaSha1s, lblSHAChecksum.Text) < 0)
             {
                 if (MessageBox.Show("The checksum of the ROM does not match the required checksum.  Patch anyway?", "Checksum mismatch", MessageBoxButtons.YesNo) == DialogResult.No)
                     return;

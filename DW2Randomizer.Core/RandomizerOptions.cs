@@ -70,5 +70,39 @@ namespace DW2Randomizer.Core
                 flags.Contains("e4") ? "75%" : flags.Contains("e5") ? "50%" : flags.Contains("e6") ? "33%" : flags.Contains("e7") ? "25%" : "100%";
             return o;
         }
+
+        /// <summary>Builds the flag string the same way the form's checkboxes do, in the same order.</summary>
+        public string ToFlags()
+        {
+            string flags = "";
+            if (ChangeStatsToRemix) flags += "R";
+            if (XPRandomize) flags += "X";
+            if (GPRandomize) flags += "G";
+            if (Map) flags += "U";
+            if (SmallMap) flags += "u";
+            if (Equipment) flags += "Q";
+            if (WhoCanEquip) flags += "W";
+            if (EquipEffects) flags += "E";
+            if (MonsterStats) flags += "M";
+            if (MonsterZones) flags += "Z";
+            if (SpellLearning) flags += "L";
+            if (SpellStrengths) flags += "S";
+            if (HeroStats) flags += "H";
+            if (HeroStores) flags += "C";
+            if (Treasures) flags += "T";
+            if (SpeedHacks) flags += "A";
+            if (Experimental) flags += "a";
+            if (SpeedWaitMusic) flags += "m";
+            if (MonsterResists) flags += "V";
+            if (MonsterPatterns) flags += "Y";
+
+            flags += Intensity == 1 ? "r1" : Intensity == 2 ? "r2" : Intensity == 3 ? "r3" : "r4";
+            flags += GPReq == "75%" ? "g1" : GPReq == "50%" ? "g2" : GPReq == "33%" ? "g3" : "";
+            flags += XPReq == "75%" ? "x1" : XPReq == "50%" ? "x2" : XPReq == "33%" ? "x3" : "";
+            flags += EncounterRate == "300%" ? "e1" : EncounterRate == "200%" ? "e2" : EncounterRate == "150%" ? "e3" :
+                EncounterRate == "75%" ? "e4" : EncounterRate == "50%" ? "e5" : EncounterRate == "33%" ? "e6" :
+                EncounterRate == "25%" ? "e7" : "";
+            return flags;
+        }
     }
 }

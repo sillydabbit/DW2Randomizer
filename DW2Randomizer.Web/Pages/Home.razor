@@ -1,0 +1,326 @@
+﻿@page "/"
+@using System.Security.Cryptography
+@using DW2Randomizer.Core
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>Dragon Warrior II Randomizer</PageTitle>
+
+<header class="masthead">
+    <h1>Dragon Warrior II Randomizer</h1>
+    <p class="sub">Web prototype · same seeds and flags as the Windows build · your ROM never leaves this browser</p>
+</header>
+
+<main>
+    <section class="card rom">
+        <h2>1. Vanilla ROM</h2>
+        <div class="rom-row">
+            <label class="file-btn">
+                <InputFile OnChange="LoadRom" accept=".nes" />
+                @(rom == null ? "Choose Dragon Warrior II (U).nes" : "Choose a different ROM")
+            </label>
+            @if (rom != null)
+            {
+                <span class="rom-name">@romName</span>
+                <button class="link" @onclick="ForgetRom">Forget</button>
+            }
+        </div>
+        @if (rom != null)
+        {
+            <p class="checksum @(romIsVanilla ? "ok" : "bad")">
+                SHA-1 <code>@romSha1</code>
+                @(romIsVanilla ? "· vanilla ROM recognized" : "· not a recognized vanilla ROM; the result may not work")
+            </p>
+        }
+        @if (romError != null)
+        {
+            <p class="checksum bad">@romError</p>
+        }
+    </section>
+
+    <section class="card">
+        <h2>2. Seed &amp; flags</h2>
+        <div class="grid2">
+            <label class="field">
+                <span>Seed</span>
+                <div class="inline">
+                    <input @bind="seed" @bind:event="oninput" inputmode="numeric" />
+                    <button @onclick="NewSeed" title="Roll a new seed">New seed</button>
+                </div>
+            </label>
+            <label class="field">
+                <span>Flags</span>
+                <div class="inline">
+                    <input class="mono" @bind="flags" @bind:event="oninput" @bind:after="FlagsTyped" spellcheck="false" />
+                    <button @onclick="CopyLink" title="Copy a link with this seed and these flags">@(copied ? "Copied!" : "Copy link")</button>
+                </div>
+            </label>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>3. Options</h2>
+        <div class="groups">
+            <fieldset>
+                <legend>World</legend>
+                <Toggle Label="Randomize map" Flag="U" @bind-Value="opt.Map" @bind-Value:after="Sync" />
+                <Toggle Label="Small 128×128 map" Flag="u" @bind-Value="opt.SmallMap" @bind-Value:after="Sync" />
+                <Toggle Label="Treasures" Flag="T" @bind-Value="opt.Treasures" @bind-Value:after="Sync" />
+                <Toggle Label="Stores" Flag="C" @bind-Value="opt.HeroStores" @bind-Value:after="Sync" />
+            </fieldset>
+            <fieldset>
+                <legend>Monsters</legend>
+                <Toggle Label="Stats" Flag="M" @bind-Value="opt.MonsterStats" @bind-Value:after="Sync" />
+                <Toggle Label="Zones" Flag="Z" @bind-Value="opt.MonsterZones" @bind-Value:after="Sync" />
+                <Toggle Label="Resistances" Flag="V" @bind-Value="opt.MonsterResists" @bind-Value:after="Sync" />
+                <Toggle Label="Attack patterns" Flag="Y" @bind-Value="opt.MonsterPatterns" @bind-Value:after="Sync" />
+                <Toggle Label="XP drops" Flag="X" @bind-Value="opt.XPRandomize" @bind-Value:after="Sync" />
+                <Toggle Label="Gold drops" Flag="G" @bind-Value="opt.GPRandomize" @bind-Value:after="Sync" />
+                <Toggle Label="Remix stats &amp; weapon values" Flag="R" @bind-Value="opt.ChangeStatsToRemix" @bind-Value:after="Sync" />
+            </fieldset>
+            <fieldset>
+                <legend>Heroes &amp; gear</legend>
+                <Toggle Label="Hero stats" Flag="H" @bind-Value="opt.HeroStats" @bind-Value:after="Sync" />
+                <Toggle Label="Spell learning" Flag="L" @bind-Value="opt.SpellLearning" @bind-Value:after="Sync" />
+                <Toggle Label="Spell strengths" Flag="S" @bind-Value="opt.SpellStrengths" @bind-Value:after="Sync" />
+                <Toggle Label="Equipment" Flag="Q" @bind-Value="opt.Equipment" @bind-Value:after="Sync" />
+                <Toggle Label="Who can equip" Flag="W" @bind-Value="opt.WhoCanEquip" @bind-Value:after="Sync" />
+                <Toggle Label="Equipment effects" Flag="E" @bind-Value="opt.EquipEffects" @bind-Value:after="Sync" />
+            </fieldset>
+            <fieldset>
+                <legend>Speed</legend>
+                <Toggle Label="Faster battles" Flag="A" @bind-Value="opt.SpeedHacks" @bind-Value:after="Sync" />
+                <Toggle Label="Faster text" Flag="a" @bind-Value="opt.Experimental" @bind-Value:after="Sync" />
+                <Toggle Label="Faster wait music" Flag="m" @bind-Value="opt.SpeedWaitMusic" @bind-Value:after="Sync" />
+            </fieldset>
+        </div>
+
+        <div class="tuning">
+            <div class="field">
+                <span>Amount of randomness</span>
+                <div class="segmented">
+                    @foreach (var (level, name) in intensities)
+                    {
+                        <button class="@(opt.Intensity == level ? "on" : "")" @onclick="() => SetIntensity(level)">@name</button>
+                    }
+                </div>
+            </div>
+            <label class="field">
+                <span>XP to level</span>
+                <select @bind="opt.XPReq" @bind:after="Sync">
+                    @foreach (var v in reqChoices) { <option value="@v">@v</option> }
+                </select>
+            </label>
+            <label class="field">
+                <span>Gold prices</span>
+                <select @bind="opt.GPReq" @bind:after="Sync">
+                    @foreach (var v in reqChoices) { <option value="@v">@v</option> }
+                </select>
+            </label>
+            <label class="field">
+                <span>Encounter rate</span>
+                <select @bind="opt.EncounterRate" @bind:after="Sync">
+                    @foreach (var v in encounterChoices) { <option value="@v">@v</option> }
+                </select>
+            </label>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>4. Cosmetic <small>(not part of the flags)</small></h2>
+        <div class="grid3">
+            <label class="field"><span>Prince name</span><input @bind="opt.PrinceName" @bind:after="SaveSettings" /></label>
+            <label class="field"><span>Princess name</span><input @bind="opt.PrincessName" @bind:after="SaveSettings" /></label>
+            <div class="field"><span>&nbsp;</span><Toggle Label="Turn all NPCs into dogs" @bind-Value="opt.AllDogs" @bind-Value:after="SaveSettings" /></div>
+        </div>
+    </section>
+
+    <section class="card go">
+        <button class="primary" disabled="@(rom == null || busy)" @onclick="Generate">
+            @(busy ? "Generating…" : rom == null ? "Load a ROM first" : "Generate ROM")
+        </button>
+        @if (error != null)
+        {
+            <p class="msg bad">@error</p>
+        }
+        @foreach (var w in warnings)
+        {
+            <p class="msg warn">@w</p>
+        }
+        @if (lastFile != null)
+        {
+            <p class="msg ok">Downloaded <code>@lastFile</code><br />Seed checksum <code>@lastChecksum</code></p>
+        }
+    </section>
+</main>
+
+<footer>
+    <a href="https://github.com/sillydabbit/DW2Randomizer">Source on GitHub</a>
+</footer>
+
+@code {
+    const string RomKey = "dw2r.rom", RomNameKey = "dw2r.romName", SettingsKey = "dw2r.settings";
+
+    static readonly (int, string)[] intensities = { (1, "Light"), (2, "Silly"), (3, "Ridiculous"), (4, "LUDICROUS!") };
+    static readonly string[] reqChoices = { "100%", "75%", "50%", "33%" };
+    static readonly string[] encounterChoices = { "300%", "200%", "150%", "100%", "75%", "50%", "33%", "25%" };
+
+    RandomizerOptions opt = new RandomizerOptions();
+    string seed = "";
+    string flags = "";
+
+    byte[]? rom;
+    string? romName, romSha1, romError;
+    bool romIsVanilla;
+
+    bool busy, copied;
+    string? error, lastFile, lastChecksum;
+    List<string> warnings = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Saved settings first, then anything in the URL wins.
+        var saved = await JS.InvokeAsync<string?>("dw2r.load", SettingsKey);
+        string? savedFlags = null;
+        if (saved != null)
+        {
+            var p = saved.Split('|');
+            if (p.Length >= 4)
+            {
+                savedFlags = p[0];
+                opt.PrinceName = p[1];
+                opt.PrincessName = p[2];
+                opt.AllDogs = p[3] == "1";
+            }
+        }
+
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query);
+        var startFlags = query["flags"] ?? savedFlags;
+        ApplyFlags(startFlags ?? new RandomizerOptions { Map = true, MonsterZones = true, Treasures = true, HeroStores = true, SpeedHacks = true }.ToFlags(),
+            keepText: startFlags != null);
+        seed = query["seed"] ?? RandomSeed();
+
+        var stored = await JS.InvokeAsync<string?>("dw2r.load", RomKey);
+        if (stored != null)
+        {
+            try { SetRom(Convert.FromBase64String(stored), await JS.InvokeAsync<string?>("dw2r.load", RomNameKey) ?? "saved ROM"); }
+            catch { await JS.InvokeVoidAsync("dw2r.remove", RomKey); }
+        }
+    }
+
+    static string RandomSeed() => Random.Shared.Next(0, int.MaxValue).ToString();
+
+    void NewSeed() => seed = RandomSeed();
+
+    // Checkbox, radio or dropdown changed: rebuild the flag string from the options.
+    async Task Sync()
+    {
+        flags = opt.ToFlags();
+        await SaveSettings();
+    }
+
+    async Task FlagsTyped()
+    {
+        ApplyFlags(flags, keepText: true);
+        await SaveSettings();
+    }
+
+    void ApplyFlags(string f, bool keepText = false)
+    {
+        var parsed = RandomizerOptions.FromFlags(f ?? "", seed);
+        parsed.PrinceName = opt.PrinceName;
+        parsed.PrincessName = opt.PrincessName;
+        parsed.AllDogs = opt.AllDogs;
+        opt = parsed;
+        flags = keepText ? f ?? "" : opt.ToFlags();
+    }
+
+    async Task SetIntensity(int level)
+    {
+        opt.Intensity = level;
+        await Sync();
+    }
+
+    Task SaveSettings() =>
+        JS.InvokeVoidAsync("dw2r.save", SettingsKey, string.Join("|", flags, opt.PrinceName, opt.PrincessName, opt.AllDogs ? "1" : "0")).AsTask();
+
+    async Task LoadRom(InputFileChangeEventArgs e)
+    {
+        romError = null;
+        try
+        {
+            using var stream = e.File.OpenReadStream(maxAllowedSize: 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            SetRom(ms.ToArray(), e.File.Name);
+            await JS.InvokeVoidAsync("dw2r.save", RomKey, Convert.ToBase64String(rom!));
+            await JS.InvokeVoidAsync("dw2r.save", RomNameKey, romName);
+        }
+        catch (Exception ex)
+        {
+            romError = "Couldn't read that file: " + ex.Message;
+        }
+    }
+
+    void SetRom(byte[] bytes, string name)
+    {
+        rom = bytes;
+        romName = name;
+        romSha1 = Convert.ToHexString(SHA1.HashData(bytes)).ToLowerInvariant();
+        romIsVanilla = Array.IndexOf(Randomizer.VanillaSha1s, romSha1) >= 0;
+    }
+
+    async Task ForgetRom()
+    {
+        rom = null; romName = romSha1 = null;
+        await JS.InvokeVoidAsync("dw2r.remove", RomKey);
+        await JS.InvokeVoidAsync("dw2r.remove", RomNameKey);
+    }
+
+    async Task CopyLink()
+    {
+        var url = Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["flags"] = flags, ["seed"] = seed });
+        await JS.InvokeVoidAsync("dw2r.copy", url);
+        copied = true;
+        StateHasChanged();
+        await Task.Delay(1500);
+        copied = false;
+    }
+
+    async Task Generate()
+    {
+        error = null; lastFile = null; warnings.Clear();
+        seed = seed.Trim();
+        if (!int.TryParse(seed, out var n) || n < 0)
+        {
+            error = "The seed must be a whole number from 0 to 2147483647.";
+            return;
+        }
+
+        busy = true;
+        StateHasChanged();
+        await JS.InvokeVoidAsync("dw2r.paint");
+        try
+        {
+            opt.Seed = seed;
+            var result = Randomizer.Generate(opt, rom!);
+            warnings.AddRange(result.Warnings);
+            if (result.Rom == null)
+            {
+                error = "This seed didn't produce a ROM.";
+                return;
+            }
+            lastFile = "DW2Random_" + seed + "_" + flags + ".nes";
+            lastChecksum = Convert.ToHexString(SHA1.HashData(result.ChecksumRom)).ToLowerInvariant();
+            await JS.InvokeVoidAsync("dw2r.download", lastFile, result.Rom);
+        }
+        catch (Exception ex)
+        {
+            error = "Something went wrong: " + ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

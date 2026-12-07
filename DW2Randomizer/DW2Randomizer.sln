@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DW2Randomizer", "DW2Randomi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DW2Randomizer.Core", "..\DW2Randomizer.Core\DW2Randomizer.Core.csproj", "{C6419446-347A-4B8C-9569-64A992C245C0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DW2Randomizer.Web", "..\DW2Randomizer.Web\DW2Randomizer.Web.csproj", "{B92F57C1-4F13-4E9A-B827-37C9DBA7BAA6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{C6419446-347A-4B8C-9569-64A992C245C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C6419446-347A-4B8C-9569-64A992C245C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C6419446-347A-4B8C-9569-64A992C245C0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B92F57C1-4F13-4E9A-B827-37C9DBA7BAA6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B92F57C1-4F13-4E9A-B827-37C9DBA7BAA6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B92F57C1-4F13-4E9A-B827-37C9DBA7BAA6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B92F57C1-4F13-4E9A-B827-37C9DBA7BAA6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

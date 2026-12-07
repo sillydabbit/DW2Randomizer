@@ -19,14 +19,24 @@
 ** If this is done, Army Ant's XP/GP will increase to 6XP/7GP so they are more in line with other enemies in its' class.  Also, Metal Babbles and Metal Slime's attributes will change so they have a very high chance of running, in line with other Dragon Warrior games.
 
 ## Building
-Requires the [.NET SDK](https://dotnet.microsoft.com/download) (6.0 or later) on Windows. Visual Studio is optional.
+Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download) on Windows. Visual Studio is optional.
 
+The randomizer itself lives in `DW2Randomizer.Core`, a UI-free library shared by the Windows app and the web app. Both produce identical ROMs for the same seed and flags.
+
+### Windows app
 ```
 cd DW2Randomizer
 dotnet build -c Release
 ```
 
-The executable is written to `DW2Randomizer/bin/Release/net452/DW2Randomizer.exe`. The app still targets .NET Framework 4.5.2, so existing seeds and flags produce the same ROMs.
+The executable is written to `DW2Randomizer/bin/Release/net452/DW2Randomizer.exe`; ship it with `DW2Randomizer.Core.dll` from the same folder. The app still targets .NET Framework 4.5.2, so existing seeds and flags produce the same ROMs.
+
+### Web app (prototype)
+```
+dotnet run --project DW2Randomizer.Web
+```
+
+This is a Blazor WebAssembly app. The ROM is read and patched entirely in the browser; nothing is uploaded. `dotnet publish DW2Randomizer.Web -c Release` produces a static site in `bin/Release/net8.0/publish/wwwroot`.
 
 ## To Do/Wishlist
 - Figure out a way to adjust the interface so magic can be randomized effectively without UI confusion.
