@@ -1,5 +1,7 @@
-<label class="toggle">
+<label class="opt">
     <input type="checkbox" checked="@Value" @onchange="Changed" />
+    <span class="cursor" aria-hidden="true">&#9654;</span>
+    <span class="box" aria-hidden="true"></span>
     <span class="label">@Label</span>
     @if (Flag != null)
     {

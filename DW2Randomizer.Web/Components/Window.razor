@@ -1,0 +1,13 @@
+@* A Dragon Warrior style menu window: white frame on black with the title set into the top edge. *@
+<section class="win">
+    @if (Title != null)
+    {
+        <h2 class="win-title">@Title</h2>
+    }
+    @ChildContent
+</section>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -15,6 +15,10 @@ window.dw2r = {
     save: (key, value) => localStorage.setItem(key, value),
     remove: key => localStorage.removeItem(key),
     copy: text => navigator.clipboard.writeText(text),
-    // Two animation frames let the browser paint the "Generating..." state before the work starts.
-    paint: () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    // Let the browser paint the "working" state before the (blocking) generation starts.
+    // Animation frames never fire in a background tab, so a timeout backs them up.
+    paint: () => new Promise(r => {
+        requestAnimationFrame(() => requestAnimationFrame(r));
+        setTimeout(r, 100);
+    })
 };
