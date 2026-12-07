@@ -55,7 +55,7 @@
         <Window Title="SEED">
             <div class="line" @onmouseenter="@(() => ShowHelp(Help.Seed))">
                 <span class="key">SEED</span>
-                <input class="text" @bind="seed" @bind:event="oninput" @onfocus="@(() => ShowHelp(Help.Seed))" inputmode="numeric" size="11" />
+                <input class="text" @bind="seed" @bind:event="oninput" @bind:after="UpdateUrl" @onfocus="@(() => ShowHelp(Help.Seed))" inputmode="numeric" size="11" />
                 <button class="cmd" @onclick="NewSeed">NEW SEED</button>
             </div>
             <div class="line" @onmouseenter="@(() => ShowHelp(Help.Flags))">
@@ -265,6 +265,7 @@
         var startFlags = query["flags"] ?? savedFlags;
         ApplyFlags(startFlags ?? StandardFlags, keepText: startFlags != null);
         seed = query["seed"] ?? RandomSeed();
+        await UpdateUrl();
 
         var stored = await JS.InvokeAsync<string?>("dw2r.load", RomKey);
         if (stored != null)
@@ -276,7 +277,17 @@
 
     static string RandomSeed() => Random.Shared.Next(0, int.MaxValue).ToString();
 
-    void NewSeed() => seed = RandomSeed();
+    Task NewSeed()
+    {
+        seed = RandomSeed();
+        return UpdateUrl();
+    }
+
+    // The address bar always holds the current flags and seed (?flags=...&seed=...), so it can be
+    // copied straight into a race room, as with the dwrandomizer web apps. Replaces the history
+    // entry rather than adding one per keystroke.
+    Task UpdateUrl() =>
+        JS.InvokeVoidAsync("dw2r.setUrl", Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["flags"] = flags, ["seed"] = seed.Trim() })).AsTask();
 
     // Checkbox, radio or dropdown changed: rebuild the flag string from the options.
     async Task Sync()
@@ -365,8 +376,11 @@
         await Sync();
     }
 
-    Task SaveSettings() =>
-        JS.InvokeVoidAsync("dw2r.save", SettingsKey, string.Join("|", flags, opt.PrinceName, opt.PrincessName, opt.AllDogs ? "1" : "0")).AsTask();
+    async Task SaveSettings()
+    {
+        await JS.InvokeVoidAsync("dw2r.save", SettingsKey, string.Join("|", flags, opt.PrinceName, opt.PrincessName, opt.AllDogs ? "1" : "0"));
+        await UpdateUrl();
+    }
 
     async Task LoadRom(InputFileChangeEventArgs e)
     {

@@ -15,6 +15,7 @@ window.dw2r = {
     save: (key, value) => localStorage.setItem(key, value),
     remove: key => localStorage.removeItem(key),
     copy: text => navigator.clipboard.writeText(text),
+    setUrl: url => { if (url !== location.href) history.replaceState(history.state, "", url); },
     // Scroll an element into view (the seed summary after generating).
     reveal: id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "end" }),
     // Let the browser paint the "working" state before the (blocking) generation starts.
