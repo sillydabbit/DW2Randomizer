@@ -26,7 +26,7 @@
     const TITLE_PALETTE = [0x0F, 0x07, 0x17, 0x27, 0x0F, 0x37, 0x2C, 0x1C, 0x0F, 0x07, 0x17, 0x27, 0x0F, 0x30, 0x11, 0x01];
 
     // Text encoding of the game (tile numbers in the font block).
-    const CHAR_TILE = { " ": 0x5F, "'": 0x67, ",": 0x69, ".": 0x6B, "?": 0x6E, "!": 0x6F, ";": 0x70, ":": 0x74, "-": 0x6D };
+    const CHAR_TILE = { " ": 0x5F, "'": 0x67, ",": 0x69, ".": 0x6B, "?": 0x6E, "!": 0x6F, ";": 0x70, ":": 0x74, "-": 0x6A };
     for (let i = 0; i < 10; i++) CHAR_TILE[String(i)] = i;
     for (let i = 0; i < 26; i++) { CHAR_TILE[String.fromCharCode(97 + i)] = 10 + i; CHAR_TILE[String.fromCharCode(65 + i)] = 36 + i; }
 
@@ -247,8 +247,10 @@
             for (let h = 0; h < 3; h++) s.setProperty(`--rom-hero${h}`, `url(${heroStrip(h)})`);
             document.documentElement.classList.add("rom-art");
             paintText();
+            if (window.dw2r.font) window.dw2r.font.init(prg);
         },
         clear() {
+            if (window.dw2r.font) window.dw2r.font.clear();
             prg = null;
             backdropUrls = {};
             applyBackdrop();

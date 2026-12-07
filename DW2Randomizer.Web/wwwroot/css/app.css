@@ -72,7 +72,7 @@ html, body {
 }
 
 .line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 32px; }
-.key { width: 132px; flex: none; color: var(--gray); }
+.key { width: 11em; flex: none; color: var(--gray); }
 .val { word-break: break-all; }
 .sha { font-size: 10px; }
 .dim { color: var(--gray); }
@@ -193,6 +193,13 @@ select option { background: var(--black); }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .75rem; top: .5rem; }
 
 /* ---------- Art drawn from the player's ROM (js/romart.js adds html.rom-art) ---------- */
+/* With a ROM loaded, every bit of text is in the game's own font (js/romfont.js), at 16px: exactly
+   two screen pixels per pixel of the 8x8 font. Without one, Press Start 2P stands in. */
+html.rom-font, html.rom-font body { font-family: "DW2 ROM", "Press Start 2P", ui-monospace, monospace; font-size: 16px; line-height: 2; }
+html.rom-font .screen { max-width: 1000px; }
+html.rom-font .sha { font-size: 8px; }
+html.rom-font .cmd.big { font-size: 24px; }
+
 /* Like a game menu, the page isn't selectable text, except what's worth copying.
    (Selecting the ROM-font headings would paint the hidden text under the tile image.) */
 body { -webkit-user-select: none; user-select: none; }
@@ -203,13 +210,14 @@ input, select, .sha, .log, .summary { -webkit-user-select: text; user-select: te
    through, sized to the tiles (8 x 8 per letter at --scale). */
 .rom-art .romtext[data-painted] {
     font-size: 0;
+    vertical-align: top;
     color: transparent;
     width: calc(var(--romtext-len) * 8px * var(--scale, 2));
     height: calc(8px * var(--scale, 2));
     background: var(--romtext) no-repeat 0 0 / 100% 100%;
     image-rendering: pixelated;
 }
-.top h1 { line-height: 1.3; text-align: center; }  /* RANDOMIZER centered under DRAGON WARRIOR II */
+.top h1 { line-height: 32px; text-align: center; }  /* RANDOMIZER centered under DRAGON WARRIOR II */
 
 .heroes { display: none; gap: 6px; }
 .rom-art .heroes { display: flex; }
