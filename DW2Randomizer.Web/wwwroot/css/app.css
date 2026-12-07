@@ -191,13 +191,23 @@ select option { background: var(--black); }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .75rem; top: .5rem; }
 
 /* ---------- Art drawn from the player's ROM (js/romart.js adds html.rom-art) ---------- */
+/* Like a game menu, the page isn't selectable text, except what's worth copying.
+   (Selecting the ROM-font headings would paint the hidden text under the tile image.) */
+body { -webkit-user-select: none; user-select: none; }
+input, select, .sha, .log, .summary { -webkit-user-select: text; user-select: text; }
+
 .romtext { font-size: calc(8px * var(--scale, 2)); line-height: 1; display: inline-block; white-space: pre; }
-.rom-art .romtext {
+/* Once drawn from the ROM, the element is just the image: no text inside to select or to show
+   through, sized to the tiles (8 x 8 per letter at --scale). */
+.rom-art .romtext[data-painted] {
+    font-size: 0;
     color: transparent;
-    background: var(--romtext) no-repeat 0 0 / calc(var(--romtext-len) * 8px * var(--scale, 2)) calc(8px * var(--scale, 2));
+    width: calc(var(--romtext-len) * 8px * var(--scale, 2));
+    height: calc(8px * var(--scale, 2));
+    background: var(--romtext) no-repeat 0 0 / 100% 100%;
     image-rendering: pixelated;
 }
-.top h1 { line-height: 1.3; }
+.top h1 { line-height: 1.3; text-align: center; }  /* RANDOMIZER centered under DRAGON WARRIOR II */
 
 .heroes { display: none; gap: 6px; margin-left: auto; margin-right: 18px; }
 .rom-art .heroes { display: flex; }
