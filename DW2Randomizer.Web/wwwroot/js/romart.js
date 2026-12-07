@@ -9,7 +9,7 @@
     const SPRITES = 0x2043;       // 2bpp, 16 bytes per tile, 256 tiles (field sprites)
     const TITLE_NT = 0x2C0CE;     // title screen name table: 960 tiles + 64 attribute bytes
     const TITLE_CHR = 0x2C4CE;    // title screen background tiles, 2bpp
-    const MAP_ROWS = 0xDD95;      // 257 row pointers into the run-length world map (data at pointer + 0x4000)
+    const MAP_ROWS = 0xDD95;      // 256 row pointers into the run-length world map (data at pointer + 0x4000)
 
     // NES 2C02 palette (common emulator values).
     const NES = [0x7C7C7C,0x0000FC,0x0000BC,0x4428BC,0x940084,0xA80020,0xA81000,0x881400,0x503000,0x007800,0x006800,0x005800,0x004058,0,0,0,
@@ -128,72 +128,77 @@
         return c.toDataURL();
     }
 
-    // World map colors by terrain number (see the notes at the top of Randomizer.cs).
-    // One pixel per map square, colored from the NES palette; none of the game's tiles are used.
-    const TERRAIN = {
-        0x01: 0x2A, 0x02: 0x38, 0x03: 0x1A, 0x04: 0x12, 0x05: 0x17, 0x06: 0x29, 0x07: 0x28, 0x08: 0x0B,
-        0x09: 0x27, 0x0D: 0x27, 0x0A: 0x30, 0x0B: 0x30, 0x0C: 0x30, 0x13: 0x21
-    };
-    const terrainColor = t => t in TERRAIN ? TERRAIN[t]
-        : (t === 0x00 || (t >= 0x0E && t <= 0x12)) ? 0x16   // castles and villages
-        : 0x12;                                             // 0x14-0x1F: water with a coastline
+    // ---- The world map, drawn the way the game draws it: each map square is a 16x16 metatile
+    // (four tiles plus a palette) from the overworld tile set.
+    const OW_CHR = 0x0C43;        // overworld background tiles, 2bpp, starting at tile 0x90
+    const OW_META = 0x83CB;       // 32 metatiles x 5 bytes: top-left, top-right, bottom-left, bottom-right, attributes
+    const OW_PAL = 0xFC92;        // overworld background palette: 4 x 3 colors (color 0 is black)
+    const WATER = 0x04;
 
-    function mapImage() {
-        const c = canvas(256, 256), ctx = c.getContext("2d"), img = ctx.createImageData(256, 256);
+    function readMap() {
+        const grid = [];
         for (let y = 0; y < 256; y++) {
-            let p = (prg[MAP_ROWS + y * 2] | (prg[MAP_ROWS + y * 2 + 1] << 8)) + 0x4000, x = 0, guard = 0;
-            while (x < 256 && guard++ < 256) {
+            const row = new Uint8Array(256);
+            let p = (prg[MAP_ROWS + y * 2] | (prg[MAP_ROWS + y * 2 + 1] << 8)) + 0x4000, x = 0;
+            while (x < 256) {
                 const b = prg[p++];
-                const run = b >= 0x20 ? (b & 0x1F) + 1 : 1, t = b >= 0x20 ? b >> 5 : b;
-                const [R, G, B] = rgb(terrainColor(t));
-                for (let k = 0; k < run && x < 256; k++, x++) {
-                    const i = (y * 256 + x) * 4;
-                    img.data[i] = R; img.data[i + 1] = G; img.data[i + 2] = B; img.data[i + 3] = 255;
-                }
+                if (b >= 0x20) { const t = b >> 5; for (let k = (b & 0x1F) + 1; k > 0 && x < 256; k--) row[x++] = t; }
+                else row[x++] = b;
             }
+            grid.push(row);
         }
-        ctx.putImageData(img, 0, 0);
-        return c.toDataURL();
+        return grid;
     }
 
-    // ---- Page backdrop: the title screen or world map from the ROM, the player's own image, or none.
-    const BACKDROP_KEY = "dw2r.backdrop", IMAGE_KEY = "dw2r.bgimage";
-    let titleUrl = null, mapUrl = null;
+    // The map only stores plain water; the game picks a shoreline tile from the neighbors as it draws.
+    function shoreline(grid, x, y) {
+        const at = (dx, dy) => grid[(y + dy + 256) % 256][(x + dx + 256) % 256];
+        const land = (dx, dy) => { const t = at(dx, dy); return !(t === WATER || t >= 0x13 || t === 0x09 || t === 0x0D); };
+        const n = land(0, -1), s = land(0, 1), w = land(-1, 0), e = land(1, 0);
+        if (n && w) return 0x16; if (n && e) return 0x14; if (s && w) return 0x19; if (s && e) return 0x1B;
+        if (n) return 0x15; if (s) return 0x1A; if (w) return 0x17; if (e) return 0x18;
+        if (land(-1, -1)) return 0x1C; if (land(1, -1)) return 0x1D; if (land(1, 1)) return 0x1E; if (land(-1, 1)) return 0x1F;
+        return WATER;
+    }
+
+    // A window of the world (in map squares) at the game's own scale, one image pixel per NES pixel.
+    function mapImage(x0, y0, w, h) {
+        const pal = [];
+        for (let i = 0; i < 4; i++) pal.push([0x0F, prg[OW_PAL + i * 3], prg[OW_PAL + i * 3 + 1], prg[OW_PAL + i * 3 + 2]].map(rgb));
+        const meta = [];
+        for (let m = 0; m < 32; m++) {
+            const e = prg.subarray(OW_META + m * 5, OW_META + m * 5 + 5), px = new Uint8ClampedArray(16 * 16 * 4);
+            [[0, 0], [8, 0], [0, 8], [8, 8]].forEach(([dx, dy], q) => {
+                for (let r = 0; r < 8; r++)
+                    for (let c = 0; c < 8; c++) {
+                        const col = pal[e[4] & 3][tile2bpp(OW_CHR, e[q] - 0x90, r, c)], i = ((dy + r) * 16 + dx + c) * 4;
+                        px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2]; px[i + 3] = 255;
+                    }
+            });
+            meta.push(px);
+        }
+        const grid = readMap();
+        const cv = canvas(w * 16, h * 16), ctx = cv.getContext("2d"), img = ctx.createImageData(w * 16, h * 16);
+        for (let sy = 0; sy < h; sy++)
+            for (let sx = 0; sx < w; sx++) {
+                const x = (x0 + sx) % 256, y = (y0 + sy) % 256;
+                let t = grid[y][x];
+                if (t === WATER) t = shoreline(grid, x, y);
+                const px = meta[t & 0x1F];
+                for (let r = 0; r < 16; r++)
+                    img.data.set(px.subarray(r * 64, r * 64 + 64), ((sy * 16 + r) * w * 16 + sx * 16) * 4);
+            }
+        ctx.putImageData(img, 0, 0);
+        return cv.toDataURL();
+    }
+
+    // ---- Page backdrop. "map" (the default) or "title"; dw2r.art.backdrop("title") in the console to compare.
+    let backdropMode = "map", backdropUrls = {};
 
     function applyBackdrop() {
-        const mode = localStorage.getItem(BACKDROP_KEY) || "title";
-        const url = mode === "title" ? titleUrl : mode === "map" ? mapUrl
-            : mode === "custom" ? localStorage.getItem(IMAGE_KEY) : null;
-        const root = document.documentElement;
-        if (url) {
-            root.style.setProperty("--backdrop", `url(${url})`);
-            root.dataset.backdrop = mode;
-        } else {
-            root.style.removeProperty("--backdrop");
-            delete root.dataset.backdrop;
-        }
-    }
-
-    // Shrink the picked image so it fits in localStorage.
-    function storeImage(bytes, type) {
-        return new Promise((resolve, reject) => {
-            const blobUrl = URL.createObjectURL(new Blob([bytes], { type }));
-            const im = new Image();
-            im.onload = () => {
-                const scale = Math.min(1, 1920 / Math.max(im.width, im.height));
-                const c = canvas(Math.round(im.width * scale), Math.round(im.height * scale));
-                c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-                URL.revokeObjectURL(blobUrl);
-                try {
-                    localStorage.setItem(IMAGE_KEY, c.toDataURL("image/jpeg", 0.85));
-                    localStorage.setItem(BACKDROP_KEY, "custom");
-                    applyBackdrop();
-                    resolve();
-                } catch (e) { reject(new Error("That image is too large to keep in this browser.")); }
-            };
-            im.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error("That file isn't an image this browser can read.")); };
-            im.src = blobUrl;
-        });
+        const url = backdropUrls[backdropMode], root = document.documentElement;
+        if (url) { root.style.setProperty("--backdrop", `url(${url})`); root.dataset.backdrop = backdropMode; }
+        else { root.style.removeProperty("--backdrop"); delete root.dataset.backdrop; }
     }
 
     function paintText(root) {
@@ -215,8 +220,8 @@
             const s = document.documentElement.style;
             s.setProperty("--rom-frame", `url(${frameImage()})`);
             s.setProperty("--rom-cursor", `url(${cursorImage()})`);
-            titleUrl = titleImage();
-            try { mapUrl = mapImage(); } catch { mapUrl = null; }
+            backdropUrls = { title: titleImage() };
+            try { backdropUrls.map = mapImage(10, 88, 120, 68); } catch { /* fall back to no backdrop */ }
             applyBackdrop();
             for (let h = 0; h < 3; h++) s.setProperty(`--rom-hero${h}`, `url(${heroStrip(h)})`);
             document.documentElement.classList.add("rom-art");
@@ -224,18 +229,12 @@
         },
         clear() {
             prg = null;
-            titleUrl = mapUrl = null;
+            backdropUrls = {};
             applyBackdrop();
             document.documentElement.classList.remove("rom-art");
             document.querySelectorAll("[data-painted]").forEach(el => delete el.dataset.painted);
         },
         paint: paintText,
-        getBackdrop: () => localStorage.getItem(BACKDROP_KEY) || "title",
-        setBackdrop(mode) { localStorage.setItem(BACKDROP_KEY, mode); applyBackdrop(); },
-        setImage: storeImage,
-        hasImage: () => localStorage.getItem(IMAGE_KEY) !== null
+        backdrop(mode) { backdropMode = mode; applyBackdrop(); }
     };
 })();
-
-// Apply a saved custom backdrop even before (or without) a ROM.
-dw2r.art.setBackdrop(dw2r.art.getBackdrop());

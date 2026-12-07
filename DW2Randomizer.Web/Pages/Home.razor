@@ -14,101 +14,57 @@
     </header>
 
     <CascadingValue Name="ShowHelp" Value="showHelp" IsFixed="true">
-    <div class="desk">
-        <div class="side">
-            <Window Title="ROM">
-                <div class="line">
-                    <span class="key">ROM IMAGE</span>
-                    <span class="val">@(romName ?? "-")</span>
-                </div>
-                <div class="line">
-                    <span class="key"></span>
-                    <label class="cmd file">
-                        <InputFile OnChange="LoadRom" accept=".nes" />BROWSE
-                    </label>
-                    @if (rom != null)
-                    {
-                        <button class="cmd" @onclick="ForgetRom">FORGET</button>
-                    }
-                </div>
-                <div class="line">
-                    <span class="key">CHECKSUM</span>
-                    @if (rom == null)
-                    {
-                        <span class="val dim">LOAD YOUR DRAGON WARRIOR II (U) ROM.</span>
-                    }
-                    else
-                    {
-                        <span class="val @(romIsVanilla ? "good" : "bad")">@(romIsVanilla ? "VANILLA" : "NOT VANILLA")</span>
-                    }
-                </div>
+        <Window Title="ROM">
+            <div class="line">
+                <span class="key">ROM IMAGE</span>
+                <span class="val">@(romName ?? "-")</span>
+            </div>
+            <div class="line">
+                <span class="key"></span>
+                <label class="cmd file">
+                    <InputFile OnChange="LoadRom" accept=".nes" />BROWSE
+                </label>
                 @if (rom != null)
                 {
-                    <div class="line"><span class="val sha dim">@romSha1</span></div>
+                    <button class="cmd" @onclick="ForgetRom">FORGET</button>
                 }
-                @if (romError != null)
+            </div>
+            <div class="line">
+                <span class="key">CHECKSUM</span>
+                @if (rom == null)
                 {
-                    <div class="line bad">@romError</div>
+                    <span class="val dim">LOAD YOUR DRAGON WARRIOR II (U) ROM.</span>
                 }
-            </Window>
+                else
+                {
+                    <span class="val @(romIsVanilla ? "good" : "bad")">@(romIsVanilla ? "VANILLA" : "NOT VANILLA")</span>
+                }
+            </div>
+            @if (rom != null)
+            {
+                <div class="line"><span class="val sha dim">@romSha1</span></div>
+            }
+            @if (romError != null)
+            {
+                <div class="line bad">@romError</div>
+            }
+        </Window>
 
-            <Window Title="SEED">
-                <div class="line" @onmouseenter="@(() => ShowHelp(Help.Seed))">
-                    <span class="key">SEED</span>
-                    <input class="text" @bind="seed" @bind:event="oninput" @onfocus="@(() => ShowHelp(Help.Seed))" inputmode="numeric" size="11" />
-                    <button class="cmd" @onclick="NewSeed">NEW SEED</button>
-                </div>
-                <div class="line" @onmouseenter="@(() => ShowHelp(Help.Flags))">
-                    <span class="key">FLAGS</span>
-                    <input class="text flags" @bind="flags" @bind:event="oninput" @bind:after="FlagsTyped" @onfocus="@(() => ShowHelp(Help.Flags))" spellcheck="false" />
-                </div>
-                <div class="line">
-                    <span class="key"></span>
-                    <button class="cmd" @onclick="CopyLink" title="Copies a link with these flags and this seed.">@(copied ? "COPIED!" : "COPY LINK")</button>
-                    @if (flags == StandardFlags)
-                    {
-                        <span class="dim">STANDARD FLAGS</span>
-                    }
-                </div>
-            </Window>
-
-            <Window Title="COMMAND" Class="command">
-                <div class="line">
-                    <button class="cmd big" disabled="@(rom == null || busy)" @onclick="Generate">
-                        @(busy ? "WORKING..." : "RANDOMIZE!")
-                    </button>
-                </div>
-                <div class="log">
-                    @if (rom == null)
-                    {
-                        <p class="dim">LOAD A ROM TO BEGIN.</p>
-                    }
-                    @if (error != null)
-                    {
-                        <p class="bad">@error</p>
-                    }
-                    @foreach (var w in warnings)
-                    {
-                        <p class="warn">@w</p>
-                    }
-                    @if (lastFile != null)
-                    {
-                        <p>ROM HACKING COMPLETE!</p>
-                        <p class="dim">@lastFile</p>
-                        <p class="dim">CHECKSUM @lastChecksum</p>
-                    }
-                </div>
-                <div class="summary">
-                    <p class="dim">THIS SEED WILL HAVE:</p>
-                    <ul>
-                        @foreach (var line in Summary())
-                        {
-                            <li>@line</li>
-                        }
-                    </ul>
-                </div>
-            </Window>
-        </div>
+        <Window Title="SEED">
+            <div class="line" @onmouseenter="@(() => ShowHelp(Help.Seed))">
+                <span class="key">SEED</span>
+                <input class="text" @bind="seed" @bind:event="oninput" @onfocus="@(() => ShowHelp(Help.Seed))" inputmode="numeric" size="11" />
+                <button class="cmd" @onclick="NewSeed">NEW SEED</button>
+            </div>
+            <div class="line" @onmouseenter="@(() => ShowHelp(Help.Flags))">
+                <span class="key">FLAGS</span>
+                <input class="text flags" @bind="flags" @bind:event="oninput" @bind:after="FlagsTyped" @onfocus="@(() => ShowHelp(Help.Flags))" spellcheck="false" />
+            </div>
+            <div class="line">
+                <span class="key"></span>
+                <button class="cmd" @onclick="CopyLink" title="Copies a link with these flags and this seed.">@(copied ? "COPIED!" : "COPY LINK")</button>
+            </div>
+        </Window>
 
         <Window Title="OPTIONS" Class="opts">
             <div class="tabs" role="tablist">
@@ -205,26 +161,45 @@
                 <p>@(help ?? "Point at an option to see what it does.")</p>
             </div>
         </Window>
-    </div>
+
+        <Window Title="COMMAND" Class="command">
+            <div class="line">
+                <button class="cmd big" disabled="@(rom == null || busy)" @onclick="Generate">
+                    @(busy ? "WORKING..." : "RANDOMIZE!")
+                </button>
+            </div>
+            <div class="log">
+                @if (rom == null)
+                {
+                    <p class="dim">LOAD A ROM TO BEGIN.</p>
+                }
+                @if (error != null)
+                {
+                    <p class="bad">@error</p>
+                }
+                @foreach (var w in warnings)
+                {
+                    <p class="warn">@w</p>
+                }
+                @if (lastFile != null)
+                {
+                    <p>ROM HACKING COMPLETE!</p>
+                    <p class="dim">@lastFile</p>
+                    <p class="dim">CHECKSUM @lastChecksum</p>
+                }
+            </div>
+            <div class="summary">
+                <p class="dim">THIS SEED WILL HAVE:</p>
+                <ul>
+                    @foreach (var line in Summary())
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            </div>
+        </Window>
     </CascadingValue>
 
-    <footer>
-        <span class="menu-row">
-            <span class="dim">BACKDROP</span>
-            @foreach (var (mode, name) in backdrops)
-            {
-                <button class="pick @(backdrop == mode ? "on" : "")" @onclick="() => SetBackdrop(mode)">@name</button>
-            }
-            <label class="cmd file pick @(backdrop == "custom" ? "on" : "")" title="Use any image on your computer. It stays in this browser.">
-                <InputFile OnChange="PickBackdropImage" accept="image/*" />YOUR IMAGE...
-            </label>
-        </span>
-        @if (backdropError != null)
-        {
-            <span class="bad">@backdropError</span>
-        }
-        <span class="dim">YOUR ROM STAYS IN THIS BROWSER. &nbsp;<a href="https://github.com/sillydabbit/DW2Randomizer">SOURCE</a></span>
-    </footer>
 </div>
 
 @code {
@@ -237,9 +212,6 @@
     // The community's standard race flags (small map, Ridiculous, 50% XP and gold, 25% encounters).
     public const string StandardFlags = "RXGUuQMZLSHCTAamVYr3g2x2e7";
 
-    static readonly (string, string)[] backdrops = { ("title", "TITLE"), ("map", "WORLD MAP"), ("none", "NONE") };
-    string backdrop = "title";
-    string? backdropError;
 
     string? help;
     readonly Action<string?> showHelp;
@@ -287,8 +259,6 @@
         var startFlags = query["flags"] ?? savedFlags;
         ApplyFlags(startFlags ?? StandardFlags, keepText: startFlags != null);
         seed = query["seed"] ?? RandomSeed();
-
-        backdrop = await JS.InvokeAsync<string>("dw2r.art.getBackdrop");
 
         var stored = await JS.InvokeAsync<string?>("dw2r.load", RomKey);
         if (stored != null)
@@ -381,30 +351,6 @@
     {
         ApplyFlags(StandardFlags);
         await SaveSettings();
-    }
-
-    async Task SetBackdrop(string mode)
-    {
-        backdrop = mode;
-        backdropError = null;
-        await JS.InvokeVoidAsync("dw2r.art.setBackdrop", mode);
-    }
-
-    async Task PickBackdropImage(InputFileChangeEventArgs e)
-    {
-        backdropError = null;
-        try
-        {
-            using var stream = e.File.OpenReadStream(maxAllowedSize: 20 * 1024 * 1024);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-            await JS.InvokeVoidAsync("dw2r.art.setImage", ms.ToArray(), e.File.ContentType);
-            backdrop = "custom";
-        }
-        catch (Exception ex)
-        {
-            backdropError = ex is JSException js ? js.Message.Split('\n')[0] : "COULDN'T READ THAT IMAGE.";
-        }
     }
 
     async Task SetIntensity(int level)

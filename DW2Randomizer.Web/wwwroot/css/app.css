@@ -32,7 +32,7 @@ html, body {
 }
 
 .screen {
-    max-width: 1280px;
+    max-width: 860px;
     min-height: 100vh;
     margin: 0 auto;
     padding: 24px 24px 20px;
@@ -40,18 +40,8 @@ html, body {
     flex-direction: column;
 }
 
-/* Two columns on a wide screen: ROM, seed and the command on the left; options fill the right. */
-.desk {
-    flex: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 0 28px;
-    align-items: stretch;
-}
-.side { display: flex; flex-direction: column; }
-.side .command { flex: 1; }
-.win.opts { display: flex; flex-direction: column; }
-.tab-body { flex: 1; }
+/* One column; the COMMAND window grows to fill the rest of the screen. */
+.win.command { flex: 1; display: flex; flex-direction: column; }
 
 .top { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 12px 20px; }
 .top h1 { margin: 0; font-size: 20px; line-height: 1.5; font-weight: normal; letter-spacing: 1px; }
@@ -172,12 +162,7 @@ select option { background: var(--black); }
 .shortcut p { margin: 2px 0 0 22px; word-break: break-word; }
 .log p { margin: 4px 0 0; word-break: break-all; }
 
-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 4px 0 0; padding: 4px 12px; font-size: 10px; background: rgba(0, 0, 0, .8); }
-footer a { color: var(--gray); }
 
-@media (max-width: 1000px) {
-    .desk { grid-template-columns: 1fr; }
-}
 @media (max-width: 640px) {
     .cols { grid-template-columns: 1fr; }
     .top h1 { font-size: 14px; }
@@ -252,7 +237,7 @@ footer a { color: var(--gray); }
 .rom-art button, .rom-art .cmd, .rom-art .pick { padding-left: 22px; }
 .rom-art .cmd.big { padding-left: 30px; }
 
-/* The page backdrop (js/romart.js): the ROM's title screen or world map, the player's own image, or none. */
+/* The page backdrop (js/romart.js): the world map or title screen drawn from the ROM. */
 html[data-backdrop] body::before {
     content: "";
     position: fixed;
@@ -262,5 +247,4 @@ html[data-backdrop] body::before {
     opacity: .4;
     z-index: -1;
 }
-html[data-backdrop="map"] body::before { opacity: .55; }
-html[data-backdrop="custom"] body::before { image-rendering: auto; opacity: .45; }
+html[data-backdrop="map"] body::before { opacity: .5; }
