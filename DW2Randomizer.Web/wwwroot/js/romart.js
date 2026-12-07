@@ -133,6 +133,10 @@
     const OW_CHR = 0x0C43;        // overworld background tiles, 2bpp, starting at tile 0x90
     const OW_META = 0x83CB;       // 32 metatiles x 5 bytes: top-left, top-right, bottom-left, bottom-right, attributes
     const OW_PAL = 0xFC92;        // overworld background palette: 4 x 3 colors (color 0 is black)
+    const SNOW_PAL = 0xFCFA;      // the Rhone plateau's snow palette, same layout
+    // The game switches to the snow palette while you're on the overworld inside this box of squares
+    // (the check is at file 0x3E2A3: x 0x54-0x8F, y 0x91-0xB9).
+    const inRhone = (x, y) => x >= 0x54 && x < 0x90 && y >= 0x91 && y < 0xBA;
     const WATER = 0x04;
 
     function readMap() {
@@ -163,20 +167,24 @@
 
     // A window of the world (in map squares) at the game's own scale, one image pixel per NES pixel.
     function mapImage(x0, y0, w, h) {
-        const pal = [];
-        for (let i = 0; i < 4; i++) pal.push([0x0F, prg[OW_PAL + i * 3], prg[OW_PAL + i * 3 + 1], prg[OW_PAL + i * 3 + 2]].map(rgb));
-        const meta = [];
-        for (let m = 0; m < 32; m++) {
-            const e = prg.subarray(OW_META + m * 5, OW_META + m * 5 + 5), px = new Uint8ClampedArray(16 * 16 * 4);
-            [[0, 0], [8, 0], [0, 8], [8, 8]].forEach(([dx, dy], q) => {
-                for (let r = 0; r < 8; r++)
-                    for (let c = 0; c < 8; c++) {
-                        const col = pal[e[4] & 3][tile2bpp(OW_CHR, e[q] - 0x90, r, c)], i = ((dy + r) * 16 + dx + c) * 4;
-                        px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2]; px[i + 3] = 255;
-                    }
-            });
-            meta.push(px);
-        }
+        const metatiles = base => {
+            const pal = [];
+            for (let i = 0; i < 4; i++) pal.push([0x0F, prg[base + i * 3], prg[base + i * 3 + 1], prg[base + i * 3 + 2]].map(rgb));
+            const meta = [];
+            for (let m = 0; m < 32; m++) {
+                const e = prg.subarray(OW_META + m * 5, OW_META + m * 5 + 5), px = new Uint8ClampedArray(16 * 16 * 4);
+                [[0, 0], [8, 0], [0, 8], [8, 8]].forEach(([dx, dy], q) => {
+                    for (let r = 0; r < 8; r++)
+                        for (let c = 0; c < 8; c++) {
+                            const col = pal[e[4] & 3][tile2bpp(OW_CHR, e[q] - 0x90, r, c)], i = ((dy + r) * 16 + dx + c) * 4;
+                            px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2]; px[i + 3] = 255;
+                        }
+                });
+                meta.push(px);
+            }
+            return meta;
+        };
+        const normal = metatiles(OW_PAL), snow = metatiles(SNOW_PAL);
         const grid = readMap();
         const cv = canvas(w * 16, h * 16), ctx = cv.getContext("2d"), img = ctx.createImageData(w * 16, h * 16);
         for (let sy = 0; sy < h; sy++)
@@ -184,7 +192,7 @@
                 const x = (x0 + sx) % 256, y = (y0 + sy) % 256;  // the world wraps
                 let t = grid[y][x];
                 if (t === WATER) t = shoreline(grid, x, y);
-                const px = meta[t & 0x1F];
+                const px = (inRhone(x, y) ? snow : normal)[t & 0x1F];
                 for (let r = 0; r < 16; r++)
                     img.data.set(px.subarray(r * 64, r * 64 + 64), ((sy * 16 + r) * w * 16 + sx * 16) * 4);
             }
@@ -228,8 +236,9 @@
             s.setProperty("--rom-frame", `url(${frameImage()})`);
             s.setProperty("--rom-cursor", `url(${cursorImage()})`);
             backdropUrls = { title: { url: titleImage(), w: 256, h: 240 } };
-            // 176 x 100 squares (2816 x 1600 pixels) around the middle continents, enough for a large screen at 1x.
-            try { backdropUrls.map = { url: mapImage(238, 72, 176, 100), w: 2816, h: 1600 }; } catch { /* no backdrop */ }
+            // 176 x 100 squares (2816 x 1600 pixels), enough for a large screen at 1x, centered on the
+            // Rhone plateau (the middle of the plateau is about square 114,166; Hargon's castle is at 94,164).
+            try { backdropUrls.map = { url: mapImage(114 - 88, 166 - 50, 176, 100), w: 2816, h: 1600 }; } catch { /* no backdrop */ }
             applyBackdrop();
             for (let h = 0; h < 3; h++) s.setProperty(`--rom-hero${h}`, `url(${heroStrip(h)})`);
             document.documentElement.classList.add("rom-art");
