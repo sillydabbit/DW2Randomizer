@@ -155,11 +155,13 @@
     }
 
     // The map only stores plain water; the game picks a shoreline tile from the neighbors as it draws.
+    // Shore tiles by the side the land is on: 14 N+W, 15 N, 16 N+E, 17 W, 18 E, 19 S+W, 1A S, 1B S+E;
+    // corners (land only diagonally) 1C NW, 1D NE, 1E SE, 1F SW.
     function shoreline(grid, x, y) {
         const at = (dx, dy) => grid[(y + dy + 256) % 256][(x + dx + 256) % 256];
         const land = (dx, dy) => { const t = at(dx, dy); return !(t === WATER || t >= 0x13 || t === 0x09 || t === 0x0D); };
         const n = land(0, -1), s = land(0, 1), w = land(-1, 0), e = land(1, 0);
-        if (n && w) return 0x16; if (n && e) return 0x14; if (s && w) return 0x19; if (s && e) return 0x1B;
+        if (n && w) return 0x14; if (n && e) return 0x16; if (s && w) return 0x19; if (s && e) return 0x1B;
         if (n) return 0x15; if (s) return 0x1A; if (w) return 0x17; if (e) return 0x18;
         if (land(-1, -1)) return 0x1C; if (land(1, -1)) return 0x1D; if (land(1, 1)) return 0x1E; if (land(-1, 1)) return 0x1F;
         return WATER;
@@ -204,12 +206,14 @@
     let backdropMode = "map", backdropUrls = {};
 
     // Pixel art only stays crisp at a whole number of screen pixels per image pixel; anything else
-    // drops or doubles rows and columns. So pick the smallest whole scale that covers the window.
+    // drops or doubles rows and columns. So pick a whole scale: at least BACKDROP_ZOOM page pixels
+    // per NES pixel, and enough to cover the window.
+    const BACKDROP_ZOOM = 2;
     function applyBackdrop() {
         const b = backdropUrls[backdropMode], root = document.documentElement;
         if (!b) { root.style.removeProperty("--backdrop"); delete root.dataset.backdrop; return; }
         const dpr = window.devicePixelRatio || 1;
-        const k = Math.max(1, Math.ceil(Math.max(innerWidth * dpr / b.w, innerHeight * dpr / b.h)));
+        const k = Math.max(Math.ceil(BACKDROP_ZOOM * dpr), Math.ceil(Math.max(innerWidth * dpr / b.w, innerHeight * dpr / b.h)));
         root.style.setProperty("--backdrop", `url(${b.url})`);
         root.style.setProperty("--backdrop-size", `${b.w * k / dpr}px ${b.h * k / dpr}px`);
         root.dataset.backdrop = backdropMode;
@@ -236,9 +240,9 @@
             s.setProperty("--rom-frame", `url(${frameImage()})`);
             s.setProperty("--rom-cursor", `url(${cursorImage()})`);
             backdropUrls = { title: { url: titleImage(), w: 256, h: 240 } };
-            // 176 x 100 squares (2816 x 1600 pixels), enough for a large screen at 1x, centered on the
-            // Rhone plateau (the middle of the plateau is about square 114,166; Hargon's castle is at 94,164).
-            try { backdropUrls.map = { url: mapImage(114 - 88, 166 - 50, 176, 100), w: 2816, h: 1600 }; } catch { /* no backdrop */ }
+            // 120 x 68 squares (1920 x 1088 pixels; 3840 x 2176 on the page at 2x), centered on the Rhone
+            // plateau (its middle is about square 114,166; Hargon's castle is at 94,164).
+            try { backdropUrls.map = { url: mapImage(114 - 60, 166 - 34, 120, 68), w: 1920, h: 1088 }; } catch { /* no backdrop */ }
             applyBackdrop();
             for (let h = 0; h < 3; h++) s.setProperty(`--rom-hero${h}`, `url(${heroStrip(h)})`);
             document.documentElement.classList.add("rom-art");
