@@ -41,9 +41,9 @@ html, body {
 }
 
 
-.top { display: flex; align-items: center; margin: 8px 0 20px 12px; }
-/* Version over the walking heroes, centered in the space between the title and the windows' right edge. */
-.top .badge { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* Title and the version-over-heroes badge sit close together, the pair centered over the windows. */
+.top { display: flex; align-items: center; justify-content: center; gap: 40px; margin: 8px 0 20px; }
+.top .badge { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .top h1 { margin: 0; font-size: 20px; line-height: 1.5; font-weight: normal; letter-spacing: 1px; }
 .top .ver { color: var(--white); font-size: 16px; }
 
