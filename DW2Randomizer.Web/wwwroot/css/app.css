@@ -41,7 +41,9 @@ html, body {
 }
 
 
-.top { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 12px 20px; }
+.top { display: flex; align-items: center; margin: 8px 0 20px 12px; }
+/* Version over the walking heroes, centered in the space between the title and the windows' right edge. */
+.top .badge { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .top h1 { margin: 0; font-size: 20px; line-height: 1.5; font-weight: normal; letter-spacing: 1px; }
 .top .ver { color: var(--white); font-size: 16px; }
 
@@ -209,7 +211,7 @@ input, select, .sha, .log, .summary { -webkit-user-select: text; user-select: te
 }
 .top h1 { line-height: 1.3; text-align: center; }  /* RANDOMIZER centered under DRAGON WARRIOR II */
 
-.heroes { display: none; gap: 6px; margin-left: auto; margin-right: 18px; }
+.heroes { display: none; gap: 6px; }
 .rom-art .heroes { display: flex; }
 .hero {
     width: 48px; height: 48px;
