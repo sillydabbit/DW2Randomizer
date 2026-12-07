@@ -459,7 +459,8 @@
         {
             StateHasChanged();
             await JS.InvokeVoidAsync("dw2r.paint");
-            await JS.InvokeVoidAsync("dw2r.reveal", "summary");
+            try { await JS.InvokeVoidAsync("dw2r.reveal", "summary"); }
+            catch (JSException) { /* scrolling is a nicety; never let it break the page */ }
         }
     }
 }

@@ -15,4 +15,17 @@
     <ProjectReference Include="..\DW2Randomizer.Core\DW2Randomizer.Core.csproj" />
   </ItemGroup>
 
+  <!-- Browsers (and GitHub Pages) cache our own css/js under fixed URLs, so a new build can run
+       against old scripts. Stamp the published index.html's "?v=dev" links with the build time;
+       drop its precompressed copies, which would still hold the old links. -->
+  <Target Name="StampAssetVersion" AfterTargets="Publish">
+    <PropertyGroup>
+      <AssetStamp>$([System.DateTime]::UtcNow.ToString("yyyyMMddHHmmss"))</AssetStamp>
+      <PublishedIndex>$(PublishDir)wwwroot/index.html</PublishedIndex>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(PublishedIndex)" Overwrite="true" Encoding="utf-8"
+                      Lines="$([System.IO.File]::ReadAllText($(PublishedIndex)).Replace('?v=dev', '?v=$(AssetStamp)'))" />
+    <Delete Files="$(PublishedIndex).br;$(PublishedIndex).gz" />
+  </Target>
+
 </Project>
