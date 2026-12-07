@@ -1,4 +1,4 @@
-<label class="opt">
+<label class="opt @(Wide ? "wide" : "")" title="@Help" @onmouseenter="ShowHelp" @onfocusin="ShowHelp">
     <input type="checkbox" checked="@Value" @onchange="Changed" />
     <span class="cursor" aria-hidden="true">&#9654;</span>
     <span class="box" aria-hidden="true"></span>
@@ -12,8 +12,15 @@
 @code {
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public string? Flag { get; set; }
+    [Parameter] public string? Help { get; set; }
+    [Parameter] public bool Wide { get; set; }
     [Parameter] public bool Value { get; set; }
     [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    // The page's help box (bottom of the OPTIONS window) shows the text of the option under the cursor.
+    [CascadingParameter(Name = "ShowHelp")] public Action<string?>? Show { get; set; }
+
+    void ShowHelp() => Show?.Invoke(Help);
 
     Task Changed(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value is true);
 }

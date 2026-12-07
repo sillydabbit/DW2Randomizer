@@ -9,6 +9,7 @@
     const SPRITES = 0x2043;       // 2bpp, 16 bytes per tile, 256 tiles (field sprites)
     const TITLE_NT = 0x2C0CE;     // title screen name table: 960 tiles + 64 attribute bytes
     const TITLE_CHR = 0x2C4CE;    // title screen background tiles, 2bpp
+    const MAP_ROWS = 0xDD95;      // 257 row pointers into the run-length world map (data at pointer + 0x4000)
 
     // NES 2C02 palette (common emulator values).
     const NES = [0x7C7C7C,0x0000FC,0x0000BC,0x4428BC,0x940084,0xA80020,0xA81000,0x881400,0x503000,0x007800,0x006800,0x005800,0x004058,0,0,0,
@@ -127,6 +128,74 @@
         return c.toDataURL();
     }
 
+    // World map colors by terrain number (see the notes at the top of Randomizer.cs).
+    // One pixel per map square, colored from the NES palette; none of the game's tiles are used.
+    const TERRAIN = {
+        0x01: 0x2A, 0x02: 0x38, 0x03: 0x1A, 0x04: 0x12, 0x05: 0x17, 0x06: 0x29, 0x07: 0x28, 0x08: 0x0B,
+        0x09: 0x27, 0x0D: 0x27, 0x0A: 0x30, 0x0B: 0x30, 0x0C: 0x30, 0x13: 0x21
+    };
+    const terrainColor = t => t in TERRAIN ? TERRAIN[t]
+        : (t === 0x00 || (t >= 0x0E && t <= 0x12)) ? 0x16   // castles and villages
+        : 0x12;                                             // 0x14-0x1F: water with a coastline
+
+    function mapImage() {
+        const c = canvas(256, 256), ctx = c.getContext("2d"), img = ctx.createImageData(256, 256);
+        for (let y = 0; y < 256; y++) {
+            let p = (prg[MAP_ROWS + y * 2] | (prg[MAP_ROWS + y * 2 + 1] << 8)) + 0x4000, x = 0, guard = 0;
+            while (x < 256 && guard++ < 256) {
+                const b = prg[p++];
+                const run = b >= 0x20 ? (b & 0x1F) + 1 : 1, t = b >= 0x20 ? b >> 5 : b;
+                const [R, G, B] = rgb(terrainColor(t));
+                for (let k = 0; k < run && x < 256; k++, x++) {
+                    const i = (y * 256 + x) * 4;
+                    img.data[i] = R; img.data[i + 1] = G; img.data[i + 2] = B; img.data[i + 3] = 255;
+                }
+            }
+        }
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL();
+    }
+
+    // ---- Page backdrop: the title screen or world map from the ROM, the player's own image, or none.
+    const BACKDROP_KEY = "dw2r.backdrop", IMAGE_KEY = "dw2r.bgimage";
+    let titleUrl = null, mapUrl = null;
+
+    function applyBackdrop() {
+        const mode = localStorage.getItem(BACKDROP_KEY) || "title";
+        const url = mode === "title" ? titleUrl : mode === "map" ? mapUrl
+            : mode === "custom" ? localStorage.getItem(IMAGE_KEY) : null;
+        const root = document.documentElement;
+        if (url) {
+            root.style.setProperty("--backdrop", `url(${url})`);
+            root.dataset.backdrop = mode;
+        } else {
+            root.style.removeProperty("--backdrop");
+            delete root.dataset.backdrop;
+        }
+    }
+
+    // Shrink the picked image so it fits in localStorage.
+    function storeImage(bytes, type) {
+        return new Promise((resolve, reject) => {
+            const blobUrl = URL.createObjectURL(new Blob([bytes], { type }));
+            const im = new Image();
+            im.onload = () => {
+                const scale = Math.min(1, 1920 / Math.max(im.width, im.height));
+                const c = canvas(Math.round(im.width * scale), Math.round(im.height * scale));
+                c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+                URL.revokeObjectURL(blobUrl);
+                try {
+                    localStorage.setItem(IMAGE_KEY, c.toDataURL("image/jpeg", 0.85));
+                    localStorage.setItem(BACKDROP_KEY, "custom");
+                    applyBackdrop();
+                    resolve();
+                } catch (e) { reject(new Error("That image is too large to keep in this browser.")); }
+            };
+            im.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error("That file isn't an image this browser can read.")); };
+            im.src = blobUrl;
+        });
+    }
+
     function paintText(root) {
         if (!prg) return;
         (root || document).querySelectorAll("[data-romtext]").forEach(el => {
@@ -146,16 +215,27 @@
             const s = document.documentElement.style;
             s.setProperty("--rom-frame", `url(${frameImage()})`);
             s.setProperty("--rom-cursor", `url(${cursorImage()})`);
-            s.setProperty("--rom-title", `url(${titleImage()})`);
+            titleUrl = titleImage();
+            try { mapUrl = mapImage(); } catch { mapUrl = null; }
+            applyBackdrop();
             for (let h = 0; h < 3; h++) s.setProperty(`--rom-hero${h}`, `url(${heroStrip(h)})`);
             document.documentElement.classList.add("rom-art");
             paintText();
         },
         clear() {
             prg = null;
+            titleUrl = mapUrl = null;
+            applyBackdrop();
             document.documentElement.classList.remove("rom-art");
             document.querySelectorAll("[data-painted]").forEach(el => delete el.dataset.painted);
         },
-        paint: paintText
+        paint: paintText,
+        getBackdrop: () => localStorage.getItem(BACKDROP_KEY) || "title",
+        setBackdrop(mode) { localStorage.setItem(BACKDROP_KEY, mode); applyBackdrop(); },
+        setImage: storeImage,
+        hasImage: () => localStorage.getItem(IMAGE_KEY) !== null
     };
 })();
+
+// Apply a saved custom backdrop even before (or without) a ROM.
+dw2r.art.setBackdrop(dw2r.art.getBackdrop());

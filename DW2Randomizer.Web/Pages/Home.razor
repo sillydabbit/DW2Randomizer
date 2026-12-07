@@ -10,167 +10,220 @@
     <header class="top">
         <h1><RomText Text="DRAGON WARRIOR II" Scale="3" /><br /><RomText Text="RANDOMIZER" Scale="3" /></h1>
         <span class="heroes" aria-hidden="true"><span class="hero h0"></span><span class="hero h1"></span><span class="hero h2"></span></span>
-        <span class="ver">2.10.6a</span>
+        <span class="ver"><RomText Text="v2.10.6a" Scale="2" /></span>
     </header>
 
-    <Window Title="ROM">
-        <div class="line">
-            <span class="key">ROM IMAGE</span>
-            <span class="val">@(romName ?? "-")</span>
-            <label class="cmd file">
-                <InputFile OnChange="LoadRom" accept=".nes" />BROWSE
-            </label>
-            @if (rom != null)
-            {
-                <button class="cmd" @onclick="ForgetRom">FORGET</button>
-            }
+    <CascadingValue Name="ShowHelp" Value="showHelp" IsFixed="true">
+    <div class="desk">
+        <div class="side">
+            <Window Title="ROM">
+                <div class="line">
+                    <span class="key">ROM IMAGE</span>
+                    <span class="val">@(romName ?? "-")</span>
+                </div>
+                <div class="line">
+                    <span class="key"></span>
+                    <label class="cmd file">
+                        <InputFile OnChange="LoadRom" accept=".nes" />BROWSE
+                    </label>
+                    @if (rom != null)
+                    {
+                        <button class="cmd" @onclick="ForgetRom">FORGET</button>
+                    }
+                </div>
+                <div class="line">
+                    <span class="key">CHECKSUM</span>
+                    @if (rom == null)
+                    {
+                        <span class="val dim">LOAD YOUR DRAGON WARRIOR II (U) ROM.</span>
+                    }
+                    else
+                    {
+                        <span class="val @(romIsVanilla ? "good" : "bad")">@(romIsVanilla ? "VANILLA" : "NOT VANILLA")</span>
+                    }
+                </div>
+                @if (rom != null)
+                {
+                    <div class="line"><span class="val sha dim">@romSha1</span></div>
+                }
+                @if (romError != null)
+                {
+                    <div class="line bad">@romError</div>
+                }
+            </Window>
+
+            <Window Title="SEED">
+                <div class="line" @onmouseenter="@(() => ShowHelp(Help.Seed))">
+                    <span class="key">SEED</span>
+                    <input class="text" @bind="seed" @bind:event="oninput" @onfocus="@(() => ShowHelp(Help.Seed))" inputmode="numeric" size="11" />
+                    <button class="cmd" @onclick="NewSeed">NEW SEED</button>
+                </div>
+                <div class="line" @onmouseenter="@(() => ShowHelp(Help.Flags))">
+                    <span class="key">FLAGS</span>
+                    <input class="text flags" @bind="flags" @bind:event="oninput" @bind:after="FlagsTyped" @onfocus="@(() => ShowHelp(Help.Flags))" spellcheck="false" />
+                </div>
+                <div class="line">
+                    <span class="key"></span>
+                    <button class="cmd" @onclick="CopyLink" title="Copies a link with these flags and this seed.">@(copied ? "COPIED!" : "COPY LINK")</button>
+                    @if (flags == StandardFlags)
+                    {
+                        <span class="dim">STANDARD FLAGS</span>
+                    }
+                </div>
+            </Window>
+
+            <Window Title="COMMAND" Class="command">
+                <div class="line">
+                    <button class="cmd big" disabled="@(rom == null || busy)" @onclick="Generate">
+                        @(busy ? "WORKING..." : "RANDOMIZE!")
+                    </button>
+                </div>
+                <div class="log">
+                    @if (rom == null)
+                    {
+                        <p class="dim">LOAD A ROM TO BEGIN.</p>
+                    }
+                    @if (error != null)
+                    {
+                        <p class="bad">@error</p>
+                    }
+                    @foreach (var w in warnings)
+                    {
+                        <p class="warn">@w</p>
+                    }
+                    @if (lastFile != null)
+                    {
+                        <p>ROM HACKING COMPLETE!</p>
+                        <p class="dim">@lastFile</p>
+                        <p class="dim">CHECKSUM @lastChecksum</p>
+                    }
+                </div>
+                <div class="summary">
+                    <p class="dim">THIS SEED WILL HAVE:</p>
+                    <ul>
+                        @foreach (var line in Summary())
+                        {
+                            <li>@line</li>
+                        }
+                    </ul>
+                </div>
+            </Window>
         </div>
-        <div class="line">
-            <span class="key">CHECKSUM</span>
-            @if (rom == null)
+
+        <Window Title="OPTIONS" Class="opts">
+            <div class="tabs" role="tablist">
+                @foreach (var t in tabs)
+                {
+                    <button class="pick @(tab == t ? "on" : "")" role="tab" @onclick="() => tab = t">@t</button>
+                }
+            </div>
+
+            <div class="tab-body">
+            @if (tab == "ADJUSTMENTS")
             {
-                <span class="val dim">LOAD YOUR DRAGON WARRIOR II (U) ROM.</span>
+                <Toggle Wide Label="CHANGE ALL MONSTER STATS AND WEAPON VALUES TO REMIX VALUES" Flag="R" Help="@Help.Remix"
+                        @bind-Value="opt.ChangeStatsToRemix" @bind-Value:after="Sync" />
+                <div class="line" @onmouseenter="@(() => ShowHelp(Help.Intensity))">
+                    <span class="key">RANDOMNESS</span>
+                    <span class="menu-row">
+                        @foreach (var (level, name) in intensities)
+                        {
+                            <button class="pick @(opt.Intensity == level ? "on" : "")" @onclick="() => SetIntensity(level)">@name</button>
+                        }
+                    </span>
+                </div>
+                <div class="cols">
+                    <div>
+                        <div class="line" @onmouseenter="@(() => ShowHelp(Help.XPReq))">
+                            <span class="key">XP NEEDED</span>
+                            <select @bind="opt.XPReq" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.XPReq))">@foreach (var v in reqChoices) { <option value="@v">@v</option> }</select>
+                        </div>
+                        <div class="line" @onmouseenter="@(() => ShowHelp(Help.GPReq))">
+                            <span class="key">GOLD NEEDED</span>
+                            <select @bind="opt.GPReq" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.GPReq))">@foreach (var v in reqChoices) { <option value="@v">@v</option> }</select>
+                        </div>
+                        <div class="line" @onmouseenter="@(() => ShowHelp(Help.Encounters))">
+                            <span class="key">ENCOUNTERS</span>
+                            <select @bind="opt.EncounterRate" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.Encounters))">@foreach (var v in encounterChoices) { <option value="@v">@v</option> }</select>
+                        </div>
+                        <div class="line" @onmouseenter="@(() => ShowHelp(Help.Names))">
+                            <span class="key">PRINCE</span>
+                            <input class="text" @bind="opt.PrinceName" @bind:after="SaveSettings" @onfocus="@(() => ShowHelp(Help.Names))" size="8" />
+                        </div>
+                        <div class="line" @onmouseenter="@(() => ShowHelp(Help.Names))">
+                            <span class="key">PRINCESS</span>
+                            <input class="text" @bind="opt.PrincessName" @bind:after="SaveSettings" @onfocus="@(() => ShowHelp(Help.Names))" size="8" />
+                        </div>
+                    </div>
+                    <div>
+                        <Toggle Label="RANDOM MONSTER XP" Flag="X" Help="@Help.XP" @bind-Value="opt.XPRandomize" @bind-Value:after="Sync" />
+                        <Toggle Label="RANDOM MONSTER GOLD" Flag="G" Help="@Help.GP" @bind-Value="opt.GPRandomize" @bind-Value:after="Sync" />
+                        <Toggle Label="SPEED UP BATTLES" Flag="A" Help="@Help.SpeedHacks" @bind-Value="opt.SpeedHacks" @bind-Value:after="Sync" />
+                        <Toggle Label="TEXT SPEED HACK" Flag="a" Help="@Help.TextSpeed" @bind-Value="opt.Experimental" @bind-Value:after="Sync" />
+                        <Toggle Label="SPEEDY WAIT MUSIC" Flag="m" Help="@Help.WaitMusic" @bind-Value="opt.SpeedWaitMusic" @bind-Value:after="Sync" />
+                        <Toggle Label="ALL NPCS ARE DOGS" Help="@Help.Dogs" @bind-Value="opt.AllDogs" @bind-Value:after="SaveSettings" />
+                    </div>
+                </div>
+            }
+            else if (tab == "RANDOMIZATION")
+            {
+                <div class="cols">
+                    <div>
+                        <Toggle Label="MAP" Flag="U" Help="@Help.Map" @bind-Value="opt.Map" @bind-Value:after="Sync" />
+                        <Toggle Label="128x128 MAP" Flag="u" Help="@Help.SmallMap" @bind-Value="opt.SmallMap" @bind-Value:after="Sync" />
+                        <Toggle Label="EQUIPMENT" Flag="Q" Help="@Help.Equipment" @bind-Value="opt.Equipment" @bind-Value:after="Sync" />
+                        <Toggle Label="WHO CAN EQUIP" Flag="W" Help="@Help.WhoCanEquip" @bind-Value="opt.WhoCanEquip" @bind-Value:after="Sync" />
+                        <Toggle Label="EQUIP EFFECTS" Flag="E" Help="@Help.EquipEffects" @bind-Value="opt.EquipEffects" @bind-Value:after="Sync" />
+                        <Toggle Label="MONSTER STATS" Flag="M" Help="@Help.MonsterStats" @bind-Value="opt.MonsterStats" @bind-Value:after="Sync" />
+                        <Toggle Label="MONSTER ZONES" Flag="Z" Help="@Help.MonsterZones" @bind-Value="opt.MonsterZones" @bind-Value:after="Sync" />
+                    </div>
+                    <div>
+                        <Toggle Label="SPELL LEARNING" Flag="L" Help="@Help.SpellLearning" @bind-Value="opt.SpellLearning" @bind-Value:after="Sync" />
+                        <Toggle Label="SPELL STRENGTHS" Flag="S" Help="@Help.SpellStrengths" @bind-Value="opt.SpellStrengths" @bind-Value:after="Sync" />
+                        <Toggle Label="HERO STATS" Flag="H" Help="@Help.HeroStats" @bind-Value="opt.HeroStats" @bind-Value:after="Sync" />
+                        <Toggle Label="STORES" Flag="C" Help="@Help.Stores" @bind-Value="opt.HeroStores" @bind-Value:after="Sync" />
+                        <Toggle Label="TREASURES" Flag="T" Help="@Help.Treasures" @bind-Value="opt.Treasures" @bind-Value:after="Sync" />
+                        <Toggle Label="MONSTER RESISTS" Flag="V" Help="@Help.Resists" @bind-Value="opt.MonsterResists" @bind-Value:after="Sync" />
+                        <Toggle Label="MONSTER PATTERNS" Flag="Y" Help="@Help.Patterns" @bind-Value="opt.MonsterPatterns" @bind-Value:after="Sync" />
+                    </div>
+                </div>
             }
             else
             {
-                <span class="val sha @(romIsVanilla ? "good" : "bad")">@romSha1</span>
-                <span class="val @(romIsVanilla ? "good" : "bad")">@(romIsVanilla ? "VANILLA" : "NOT VANILLA")</span>
-            }
-        </div>
-        @if (romError != null)
-        {
-            <div class="line bad">@romError</div>
-        }
-    </Window>
-
-    <Window Title="SEED">
-        <div class="line">
-            <span class="key">SEED</span>
-            <input class="text" @bind="seed" @bind:event="oninput" inputmode="numeric" size="11" />
-            <button class="cmd" @onclick="NewSeed">NEW SEED</button>
-        </div>
-        <div class="line">
-            <span class="key">FLAGS</span>
-            <input class="text flags" @bind="flags" @bind:event="oninput" @bind:after="FlagsTyped" spellcheck="false" />
-            <button class="cmd" @onclick="CopyLink">@(copied ? "COPIED!" : "COPY LINK")</button>
-        </div>
-        <div class="line">
-            <span class="key">RANDOMNESS</span>
-            <span class="menu-row">
-                @foreach (var (level, name) in intensities)
-                {
-                    <button class="pick @(opt.Intensity == level ? "on" : "")" @onclick="() => SetIntensity(level)">@name</button>
-                }
-            </span>
-        </div>
-    </Window>
-
-    <Window Title="OPTIONS">
-        <div class="tabs" role="tablist">
-            @foreach (var t in tabs)
-            {
-                <button class="pick @(tab == t ? "on" : "")" role="tab" @onclick="() => tab = t">@t</button>
-            }
-        </div>
-
-        @if (tab == "ADJUSTMENTS")
-        {
-            <div class="cols">
-                <div>
-                    <div class="line">
-                        <span class="key">XP NEEDED</span>
-                        <select @bind="opt.XPReq" @bind:after="Sync">@foreach (var v in reqChoices) { <option value="@v">@v</option> }</select>
-                    </div>
-                    <div class="line">
-                        <span class="key">GOLD NEEDED</span>
-                        <select @bind="opt.GPReq" @bind:after="Sync">@foreach (var v in reqChoices) { <option value="@v">@v</option> }</select>
-                    </div>
-                    <div class="line">
-                        <span class="key">ENCOUNTERS</span>
-                        <select @bind="opt.EncounterRate" @bind:after="Sync">@foreach (var v in encounterChoices) { <option value="@v">@v</option> }</select>
-                    </div>
-                    <div class="line">
-                        <span class="key">PRINCE</span>
-                        <input class="text" @bind="opt.PrinceName" @bind:after="SaveSettings" size="8" />
-                    </div>
-                    <div class="line">
-                        <span class="key">PRINCESS</span>
-                        <input class="text" @bind="opt.PrincessName" @bind:after="SaveSettings" size="8" />
-                    </div>
+                <div class="shortcut" @onmouseenter="@(() => ShowHelp(Help.Standard))">
+                    <button class="cmd" @onclick="StandardFlagsShortcut">STANDARD FLAGS</button>
+                    <p class="dim">RESET TO THE COMMUNITY'S STANDARD RACE FLAGS:<br />@StandardFlags</p>
                 </div>
-                <div>
-                    <Toggle Label="REMIX STATS" Flag="R" @bind-Value="opt.ChangeStatsToRemix" @bind-Value:after="Sync" />
-                    <Toggle Label="RANDOM MONSTER XP" Flag="X" @bind-Value="opt.XPRandomize" @bind-Value:after="Sync" />
-                    <Toggle Label="RANDOM MONSTER GOLD" Flag="G" @bind-Value="opt.GPRandomize" @bind-Value:after="Sync" />
-                    <Toggle Label="ALL NPCS ARE DOGS" @bind-Value="opt.AllDogs" @bind-Value:after="SaveSettings" />
-                    <Toggle Label="SPEED UP BATTLES" Flag="A" @bind-Value="opt.SpeedHacks" @bind-Value:after="Sync" />
-                    <Toggle Label="TEXT SPEED HACK" Flag="a" @bind-Value="opt.Experimental" @bind-Value:after="Sync" />
-                    <Toggle Label="SPEEDY WAIT MUSIC" Flag="m" @bind-Value="opt.SpeedWaitMusic" @bind-Value:after="Sync" />
+                <div class="shortcut" @onmouseenter="@(() => ShowHelp(Help.Ultra))">
+                    <button class="cmd" @onclick="UltraRandomization">ULTRA RANDOMIZATION</button>
+                    <p class="dim">SAME AS THE DESKTOP BUTTON: EVERYTHING ON EXCEPT EQUIP EFFECTS, RIDICULOUS RANDOMNESS, 33% XP, GOLD AND ENCOUNTERS.</p>
                 </div>
+            }
             </div>
-        }
-        else if (tab == "RANDOMIZATION")
-        {
-            <div class="cols">
-                <div>
-                    <Toggle Label="MAP" Flag="U" @bind-Value="opt.Map" @bind-Value:after="Sync" />
-                    <Toggle Label="128x128 MAP" Flag="u" @bind-Value="opt.SmallMap" @bind-Value:after="Sync" />
-                    <Toggle Label="EQUIPMENT" Flag="Q" @bind-Value="opt.Equipment" @bind-Value:after="Sync" />
-                    <Toggle Label="WHO CAN EQUIP" Flag="W" @bind-Value="opt.WhoCanEquip" @bind-Value:after="Sync" />
-                    <Toggle Label="EQUIP EFFECTS" Flag="E" @bind-Value="opt.EquipEffects" @bind-Value:after="Sync" />
-                    <Toggle Label="MONSTER STATS" Flag="M" @bind-Value="opt.MonsterStats" @bind-Value:after="Sync" />
-                    <Toggle Label="MONSTER ZONES" Flag="Z" @bind-Value="opt.MonsterZones" @bind-Value:after="Sync" />
-                </div>
-                <div>
-                    <Toggle Label="SPELL LEARNING" Flag="L" @bind-Value="opt.SpellLearning" @bind-Value:after="Sync" />
-                    <Toggle Label="SPELL STRENGTHS" Flag="S" @bind-Value="opt.SpellStrengths" @bind-Value:after="Sync" />
-                    <Toggle Label="HERO STATS" Flag="H" @bind-Value="opt.HeroStats" @bind-Value:after="Sync" />
-                    <Toggle Label="STORES" Flag="C" @bind-Value="opt.HeroStores" @bind-Value:after="Sync" />
-                    <Toggle Label="TREASURES" Flag="T" @bind-Value="opt.Treasures" @bind-Value:after="Sync" />
-                    <Toggle Label="MONSTER RESISTS" Flag="V" @bind-Value="opt.MonsterResists" @bind-Value:after="Sync" />
-                    <Toggle Label="MONSTER PATTERNS" Flag="Y" @bind-Value="opt.MonsterPatterns" @bind-Value:after="Sync" />
-                </div>
-            </div>
-        }
-        else
-        {
-            <div class="line">
-                <button class="cmd" @onclick="UltraRandomization">ULTRA RANDOMIZATION</button>
-                <span class="dim">SAME AS THE DESKTOP BUTTON.</span>
-            </div>
-        }
-    </Window>
 
-    <Window Title="COMMAND">
-        <div class="line">
-            <button class="cmd big" disabled="@(rom == null || busy)" @onclick="Generate">
-                @(busy ? "WORKING..." : "RANDOMIZE!")
-            </button>
-        </div>
-        <div class="log">
-            @if (rom == null)
-            {
-                <p class="dim">LOAD A ROM TO BEGIN.</p>
-            }
-            @if (error != null)
-            {
-                <p class="bad">@error</p>
-            }
-            @foreach (var w in warnings)
-            {
-                <p class="warn">@w</p>
-            }
-            @if (lastFile != null)
-            {
-                <p>ROM HACKING COMPLETE!</p>
-                <p class="dim">@lastFile</p>
-                <p class="dim">CHECKSUM @lastChecksum</p>
-            }
-        </div>
-    </Window>
+            <div class="helpbox" aria-live="polite">
+                <p>@(help ?? "Point at an option to see what it does.")</p>
+            </div>
+        </Window>
+    </div>
+    </CascadingValue>
 
     <footer>
-        YOUR ROM STAYS IN THIS BROWSER. &nbsp;<a href="https://github.com/sillydabbit/DW2Randomizer">SOURCE</a>
+        <span class="menu-row">
+            <span class="dim">BACKDROP</span>
+            @foreach (var (mode, name) in backdrops)
+            {
+                <button class="pick @(backdrop == mode ? "on" : "")" @onclick="() => SetBackdrop(mode)">@name</button>
+            }
+            <label class="cmd file pick @(backdrop == "custom" ? "on" : "")" title="Use any image on your computer. It stays in this browser.">
+                <InputFile OnChange="PickBackdropImage" accept="image/*" />YOUR IMAGE...
+            </label>
+        </span>
+        @if (backdropError != null)
+        {
+            <span class="bad">@backdropError</span>
+        }
+        <span class="dim">YOUR ROM STAYS IN THIS BROWSER. &nbsp;<a href="https://github.com/sillydabbit/DW2Randomizer">SOURCE</a></span>
     </footer>
 </div>
 
@@ -180,6 +233,23 @@
     static readonly (int, string)[] intensities = { (1, "LIGHT"), (2, "SILLY"), (3, "RIDICULOUS"), (4, "LUDICROUS!") };
     static readonly string[] reqChoices = { "100%", "75%", "50%", "33%" };
     static readonly string[] encounterChoices = { "300%", "200%", "150%", "100%", "75%", "50%", "33%", "25%" };
+
+    // The community's standard race flags (small map, Ridiculous, 50% XP and gold, 25% encounters).
+    public const string StandardFlags = "RXGUuQMZLSHCTAamVYr3g2x2e7";
+
+    static readonly (string, string)[] backdrops = { ("title", "TITLE"), ("map", "WORLD MAP"), ("none", "NONE") };
+    string backdrop = "title";
+    string? backdropError;
+
+    string? help;
+    readonly Action<string?> showHelp;
+    public Home() => showHelp = ShowHelp;
+    void ShowHelp(string? text)
+    {
+        if (text == null || text == help) return;
+        help = text;
+        StateHasChanged();
+    }
 
     static readonly string[] tabs = { "ADJUSTMENTS", "RANDOMIZATION", "SHORTCUTS" };
     string tab = "ADJUSTMENTS";
@@ -215,9 +285,10 @@
 
         var query = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query);
         var startFlags = query["flags"] ?? savedFlags;
-        ApplyFlags(startFlags ?? new RandomizerOptions { Map = true, MonsterZones = true, Treasures = true, HeroStores = true, SpeedHacks = true }.ToFlags(),
-            keepText: startFlags != null);
+        ApplyFlags(startFlags ?? StandardFlags, keepText: startFlags != null);
         seed = query["seed"] ?? RandomSeed();
+
+        backdrop = await JS.InvokeAsync<string>("dw2r.art.getBackdrop");
 
         var stored = await JS.InvokeAsync<string?>("dw2r.load", RomKey);
         if (stored != null)
@@ -268,6 +339,72 @@
         opt.GPReq = "33%";
         opt.XPReq = "33%";
         await Sync();
+    }
+
+    // A plain-language list of what the current options do, for the COMMAND window.
+    IEnumerable<string> Summary()
+    {
+        string[] names = { "", "LIGHT", "SILLY", "RIDICULOUS", "LUDICROUS!" };
+        yield return names[opt.Intensity] + " RANDOMNESS";
+        if (opt.Map) yield return opt.SmallMap ? "A NEW 128x128 WORLD" : "A NEW 256x256 WORLD";
+        var parts = new List<string>();
+        if (opt.MonsterStats) parts.Add("STATS");
+        if (opt.MonsterZones) parts.Add("ZONES");
+        if (opt.MonsterResists) parts.Add("RESISTS");
+        if (opt.MonsterPatterns) parts.Add("PATTERNS");
+        if (opt.XPRandomize) parts.Add("XP");
+        if (opt.GPRandomize) parts.Add("GOLD");
+        if (parts.Count > 0) yield return "RANDOM MONSTER " + string.Join(", ", parts);
+        parts.Clear();
+        if (opt.Equipment) parts.Add("POWER");
+        if (opt.WhoCanEquip) parts.Add("WHO CAN EQUIP");
+        if (opt.EquipEffects) parts.Add("EFFECTS");
+        if (parts.Count > 0) yield return "RANDOM EQUIPMENT " + string.Join(", ", parts);
+        parts.Clear();
+        if (opt.SpellLearning) parts.Add("LEARNING");
+        if (opt.SpellStrengths) parts.Add("STRENGTHS");
+        if (parts.Count > 0) yield return "RANDOM SPELL " + string.Join(", ", parts);
+        if (opt.HeroStats) yield return "RANDOM HERO STATS";
+        if (opt.HeroStores) yield return "RANDOM SHOPS";
+        if (opt.Treasures) yield return "RANDOM TREASURES";
+        if (opt.ChangeStatsToRemix) yield return "REMIX STATS";
+        yield return "XP " + opt.XPReq + ", GOLD " + opt.GPReq + ", ENCOUNTERS " + opt.EncounterRate;
+        parts.Clear();
+        if (opt.SpeedHacks) parts.Add("BATTLES");
+        if (opt.Experimental) parts.Add("TEXT");
+        if (opt.SpeedWaitMusic) parts.Add("JINGLES");
+        if (parts.Count > 0) yield return "FASTER " + string.Join(", ", parts);
+        if (opt.AllDogs) yield return "EVERYONE IS A DOG";
+    }
+
+    async Task StandardFlagsShortcut()
+    {
+        ApplyFlags(StandardFlags);
+        await SaveSettings();
+    }
+
+    async Task SetBackdrop(string mode)
+    {
+        backdrop = mode;
+        backdropError = null;
+        await JS.InvokeVoidAsync("dw2r.art.setBackdrop", mode);
+    }
+
+    async Task PickBackdropImage(InputFileChangeEventArgs e)
+    {
+        backdropError = null;
+        try
+        {
+            using var stream = e.File.OpenReadStream(maxAllowedSize: 20 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            await JS.InvokeVoidAsync("dw2r.art.setImage", ms.ToArray(), e.File.ContentType);
+            backdrop = "custom";
+        }
+        catch (Exception ex)
+        {
+            backdropError = ex is JSException js ? js.Message.Split('\n')[0] : "COULDN'T READ THAT IMAGE.";
+        }
     }
 
     async Task SetIntensity(int level)
