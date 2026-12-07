@@ -188,15 +188,18 @@
                     <p class="dim">CHECKSUM @lastChecksum</p>
                 }
             </div>
-            <div class="summary">
-                <p class="dim">THIS SEED WILL HAVE:</p>
-                <ul>
-                    @foreach (var line in Summary())
-                    {
-                        <li>@line</li>
-                    }
-                </ul>
-            </div>
+            @if (lastSummary != null)
+            {
+                <div class="summary" id="summary">
+                    <p class="dim">THIS SEED WILL HAVE:</p>
+                    <ul>
+                        @foreach (var line in lastSummary)
+                        {
+                            <li>@line</li>
+                        }
+                    </ul>
+                </div>
+            }
         </Window>
     </CascadingValue>
 
@@ -236,6 +239,7 @@
 
     bool busy, copied;
     string? error, lastFile, lastChecksum;
+    List<string>? lastSummary;   // what the last generated seed has; shown under COMMAND once there is one
     List<string> warnings = new();
 
     protected override async Task OnInitializedAsync()
@@ -417,7 +421,7 @@
 
     async Task Generate()
     {
-        error = null; lastFile = null; warnings.Clear();
+        error = null; lastFile = null; lastSummary = null; warnings.Clear();
         seed = seed.Trim();
         if (!int.TryParse(seed, out var n) || n < 0)
         {
@@ -440,6 +444,7 @@
             }
             lastFile = "DW2Random_" + seed + "_" + flags + ".nes";
             lastChecksum = Convert.ToHexString(SHA1.HashData(result.ChecksumRom)).ToLowerInvariant();
+            lastSummary = Summary().ToList();
             await JS.InvokeVoidAsync("dw2r.download", lastFile, result.Rom);
         }
         catch (Exception ex)
@@ -449,6 +454,12 @@
         finally
         {
             busy = false;
+        }
+        if (lastSummary != null)
+        {
+            StateHasChanged();
+            await JS.InvokeVoidAsync("dw2r.paint");
+            await JS.InvokeVoidAsync("dw2r.reveal", "summary");
         }
     }
 }

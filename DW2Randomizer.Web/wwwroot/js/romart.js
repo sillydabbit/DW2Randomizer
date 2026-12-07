@@ -181,7 +181,7 @@
         const cv = canvas(w * 16, h * 16), ctx = cv.getContext("2d"), img = ctx.createImageData(w * 16, h * 16);
         for (let sy = 0; sy < h; sy++)
             for (let sx = 0; sx < w; sx++) {
-                const x = (x0 + sx) % 256, y = (y0 + sy) % 256;
+                const x = (x0 + sx) % 256, y = (y0 + sy) % 256;  // the world wraps
                 let t = grid[y][x];
                 if (t === WATER) t = shoreline(grid, x, y);
                 const px = meta[t & 0x1F];
@@ -195,11 +195,18 @@
     // ---- Page backdrop. "map" (the default) or "title"; dw2r.art.backdrop("title") in the console to compare.
     let backdropMode = "map", backdropUrls = {};
 
+    // Pixel art only stays crisp at a whole number of screen pixels per image pixel; anything else
+    // drops or doubles rows and columns. So pick the smallest whole scale that covers the window.
     function applyBackdrop() {
-        const url = backdropUrls[backdropMode], root = document.documentElement;
-        if (url) { root.style.setProperty("--backdrop", `url(${url})`); root.dataset.backdrop = backdropMode; }
-        else { root.style.removeProperty("--backdrop"); delete root.dataset.backdrop; }
+        const b = backdropUrls[backdropMode], root = document.documentElement;
+        if (!b) { root.style.removeProperty("--backdrop"); delete root.dataset.backdrop; return; }
+        const dpr = window.devicePixelRatio || 1;
+        const k = Math.max(1, Math.ceil(Math.max(innerWidth * dpr / b.w, innerHeight * dpr / b.h)));
+        root.style.setProperty("--backdrop", `url(${b.url})`);
+        root.style.setProperty("--backdrop-size", `${b.w * k / dpr}px ${b.h * k / dpr}px`);
+        root.dataset.backdrop = backdropMode;
     }
+    window.addEventListener("resize", () => applyBackdrop());
 
     function paintText(root) {
         if (!prg) return;
@@ -220,8 +227,9 @@
             const s = document.documentElement.style;
             s.setProperty("--rom-frame", `url(${frameImage()})`);
             s.setProperty("--rom-cursor", `url(${cursorImage()})`);
-            backdropUrls = { title: titleImage() };
-            try { backdropUrls.map = mapImage(10, 88, 120, 68); } catch { /* fall back to no backdrop */ }
+            backdropUrls = { title: { url: titleImage(), w: 256, h: 240 } };
+            // 176 x 100 squares (2816 x 1600 pixels) around the middle continents, enough for a large screen at 1x.
+            try { backdropUrls.map = { url: mapImage(238, 72, 176, 100), w: 2816, h: 1600 }; } catch { /* no backdrop */ }
             applyBackdrop();
             for (let h = 0; h < 3; h++) s.setProperty(`--rom-hero${h}`, `url(${heroStrip(h)})`);
             document.documentElement.classList.add("rom-art");
