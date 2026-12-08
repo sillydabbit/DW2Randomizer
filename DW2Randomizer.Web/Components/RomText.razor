@@ -1,7 +1,5 @@
-@* Text that is redrawn in the game's own font once a ROM is loaded (see js/romart.js).
-   Once drawn it is an image (role="img", labeled with the text); the text inside is the fallback
-   when there's no ROM. *@
-<span class="romtext" role="img" aria-label="@Text" data-romtext="@Text" style="--scale: @Scale">@Text</span>
+@* Text in the game's font at a whole multiple of its 8x8 pixels (Scale 2 = 16px), for headings. *@
+<span class="romtext" style="--scale: @Scale">@Text</span>
 
 @code {
     [Parameter] public string Text { get; set; } = "";

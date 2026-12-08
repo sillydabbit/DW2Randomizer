@@ -1,10 +1,10 @@
-/* Dragon Warrior II style: black screen, white menu windows, triangle cursor.
-   Colors are taken from the NES palette. */
-/* Press Start 2P by codeman38, SIL Open Font License 1.1 (fonts/OFL.txt). */
+/* Dragon Warrior II style: black screen, white menu windows, the game's cursor and font.
+   Colors are taken from the NES palette. The font and images in fonts/ and img/ were made from
+   the game's ROM (font tiles, window frame, cursor, hero sprites, world map). */
 @font-face {
-    font-family: "Press Start 2P";
-    src: url("../fonts/PressStart2P-Regular.ttf") format("truetype");
-    font-display: swap;
+    font-family: "DW2";
+    src: url("../fonts/dw2.ttf") format("truetype");
+    font-display: block;
 }
 
 :root {
@@ -21,18 +21,18 @@
 * { box-sizing: border-box; }
 
 html { background: var(--page-bg); }
-body { background: transparent; }  /* so the ROM title backdrop (body::before) shows */
+body { background: transparent; }  /* so the map backdrop (body::before) shows */
 html, body {
     margin: 0;
     color: var(--white);
-    font-family: "Press Start 2P", ui-monospace, monospace;
-    font-size: 12px;
+    font-family: "DW2", ui-monospace, monospace;
+    font-size: 16px;   /* exactly two screen pixels per pixel of the 8x8 font */
     line-height: 2;
     -webkit-font-smoothing: none;
 }
 
 .screen {
-    max-width: 860px;
+    max-width: 1000px;
     min-height: 100vh;
     margin: 0 auto;
     padding: 24px 24px 20px;
@@ -44,37 +44,34 @@ html, body {
 /* Title and the version-over-heroes badge sit close together, the pair centered over the windows. */
 .top { display: flex; align-items: center; justify-content: center; gap: 40px; margin: 8px 0 20px; }
 .top .badge { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.top h1 { margin: 0; font-size: 20px; line-height: 1.5; font-weight: normal; letter-spacing: 1px; }
-.top .ver { color: var(--white); font-size: 16px; }
+.top h1 { margin: 0; font-weight: normal; line-height: 32px; text-align: center; }  /* RANDOMIZER centered under DRAGON WARRIOR II */
+.top .ver { color: var(--white); }
 
-/* The menu window. The NES frame is a white line, a black gap, then a white line,
-   with notched corners; two borders plus an outline give the same read. */
+/* The menu window: the game's own frame tiles at 2x, title set into the top edge. */
 .win {
     position: relative;
     margin: 0 0 22px;
-    padding: 20px 20px 14px;
-    background: var(--black);
-    border: calc(var(--px) * 2) solid var(--white);
-    border-radius: 8px;
-    outline: var(--px) solid var(--white);
-    outline-offset: calc(var(--px) * 2);
+    padding: 6px 10px 2px;
+    border: 16px solid transparent;
+    border-image: url("../img/frame.png") 8 fill / 16px round;
+    image-rendering: pixelated;
 }
 .win-title {
     position: absolute;
-    top: -9px;
-    left: 18px;
+    top: -16px;
+    left: 16px;
     margin: 0;
     padding: 0 8px;
     background: var(--black);
-    font-size: 10px;
     font-weight: normal;
-    line-height: 14px;
+    line-height: 16px;
+    height: 16px;
 }
 
 .line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 32px; }
 .key { width: 11em; flex: none; color: var(--gray); }
 .val { word-break: break-all; }
-.sha { font-size: 10px; }
+.sha { font-size: 8px; }
 .dim { color: var(--gray); }
 .good { color: var(--green); }
 .bad { color: var(--red); }
@@ -86,15 +83,21 @@ button, .cmd, .pick {
     color: var(--white);
     background: none;
     border: 0;
-    padding: 4px 0 4px 18px;
+    padding: 4px 0 4px 22px;
     cursor: pointer;
     position: relative;
     text-align: left;
 }
+/* The game's cursor tile, shown on hover/focus like picking from a menu. */
 button::before, .cmd::before {
-    content: "\25B6";
+    content: "";
     position: absolute;
     left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px; height: 16px;
+    background: url("../img/cursor.png") center / 16px 16px no-repeat;
+    image-rendering: pixelated;
     visibility: hidden;
 }
 button:hover::before, button:focus-visible::before, .cmd:hover::before, .cmd:focus-within::before,
@@ -110,7 +113,7 @@ button:disabled::before { visibility: hidden; }
 .cmd.file { position: relative; overflow: hidden; }
 .cmd.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
-.cmd.big { font-size: 16px; padding: 8px 0 8px 28px; }
+.cmd.big { font-size: 24px; padding: 8px 0 8px 30px; }
 .cmd.big::before { left: 4px; }
 
 /* Text fields look like the name-entry line. */
@@ -133,7 +136,7 @@ select option { background: var(--black); }
 .opt { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; user-select: none; }
 .opt.wide { margin-bottom: 8px; padding-bottom: 8px; border-bottom: var(--px) dashed var(--gray); }
 .opt input { position: absolute; opacity: 0; width: 0; height: 0; }
-.opt .cursor { width: 12px; visibility: hidden; }
+.opt .cursor { flex: none; width: 16px; height: 16px; font-size: 0; background: url("../img/cursor.png") center / 16px 16px no-repeat; image-rendering: pixelated; visibility: hidden; }
 .opt:hover .cursor, .opt input:focus-visible ~ .cursor { visibility: visible; }
 .opt .box { width: 22px; height: 22px; border: calc(var(--px) * 2) solid var(--white); flex: none; }
 .opt input:checked ~ .box { background: var(--white); box-shadow: inset 0 0 0 calc(var(--px) * 2) var(--black); }
@@ -165,7 +168,6 @@ select option { background: var(--black); }
 
 @media (max-width: 640px) {
     .cols { grid-template-columns: 1fr; }
-    .top h1 { font-size: 14px; }
     .key { width: 100%; }
 }
 
@@ -192,77 +194,32 @@ select option { background: var(--black); }
 }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .75rem; top: .5rem; }
 
-/* ---------- Art drawn from the player's ROM (js/romart.js adds html.rom-art) ---------- */
-/* With a ROM loaded, every bit of text is in the game's own font (js/romfont.js), at 16px: exactly
-   two screen pixels per pixel of the 8x8 font. Without one, Press Start 2P stands in. */
-html.rom-font, html.rom-font body { font-family: "DW2 ROM", "Press Start 2P", ui-monospace, monospace; font-size: 16px; line-height: 2; }
-html.rom-font .screen { max-width: 1000px; }
-html.rom-font .sha { font-size: 8px; }
-html.rom-font .cmd.big { font-size: 24px; }
-
-/* Like a game menu, the page isn't selectable text, except what's worth copying.
-   (Selecting the ROM-font headings would paint the hidden text under the tile image.) */
+/* Like a game menu, the page isn't selectable text, except what's worth copying. */
 body { -webkit-user-select: none; user-select: none; }
 input, select, .sha, .log, .summary { -webkit-user-select: text; user-select: text; }
 
-.romtext { font-size: calc(8px * var(--scale, 2)); line-height: 1; display: inline-block; white-space: pre; }
-/* Once drawn from the ROM, the element is just the image: no text inside to select or to show
-   through, sized to the tiles (8 x 8 per letter at --scale). */
-.rom-art .romtext[data-painted] {
-    font-size: 0;
-    vertical-align: top;
-    color: transparent;
-    width: calc(var(--romtext-len) * 8px * var(--scale, 2));
-    height: calc(8px * var(--scale, 2));
-    background: var(--romtext) no-repeat 0 0 / 100% 100%;
-    image-rendering: pixelated;
-}
-.top h1 { line-height: 32px; text-align: center; }  /* RANDOMIZER centered under DRAGON WARRIOR II */
+.romtext { font-size: calc(8px * var(--scale, 2)); line-height: 1; white-space: pre; }
 
-.heroes { display: none; gap: 6px; }
-.rom-art .heroes { display: flex; }
+/* The three heroes walking in place (img/heroes.png: one row per hero, two frames each), at 3x. */
+.heroes { display: flex; gap: 6px; }
 .hero {
     width: 48px; height: 48px;
-    background-size: 96px 48px;
+    background: url("../img/heroes.png") 0 0 / 96px 144px no-repeat;
     image-rendering: pixelated;
     animation: walk .5s steps(1) infinite;
 }
-.hero.h0 { background-image: var(--rom-hero0); }
-.hero.h1 { background-image: var(--rom-hero1); animation-delay: -.25s; }
-.hero.h2 { background-image: var(--rom-hero2); }
-@keyframes walk { 0% { background-position: 0 0; } 50% { background-position: -48px 0; } }
+.hero.h1 { --row: -48px; animation-delay: -.25s; }
+.hero.h2 { --row: -96px; }
+.hero { background-position-y: var(--row, 0); }
+@keyframes walk { 0% { background-position-x: 0; } 50% { background-position-x: -48px; } }
 
-/* The window frame from the ROM's own frame tiles, at 2x. */
-.rom-art .win {
-    border: 16px solid transparent;
-    border-image: var(--rom-frame) 8 fill / 16px round;
-    border-radius: 0;
-    outline: none;
-    image-rendering: pixelated;
-    padding: 6px 10px 2px;
-}
-.rom-art .win-title { top: -16px; left: 16px; padding: 0 8px; line-height: 16px; height: 16px; }
-
-/* The ROM's cursor tile in place of the text triangle. */
-.rom-art button::before, .rom-art .cmd::before, .rom-art .opt .cursor {
-    content: "";
-    width: 16px; height: 16px;
-    background: var(--rom-cursor) center / 16px 16px no-repeat;
-    image-rendering: pixelated;
-    top: 50%; transform: translateY(-50%);
-}
-.rom-art .opt .cursor { position: relative; top: 0; transform: none; flex: none; font-size: 0; }
-.rom-art button, .rom-art .cmd, .rom-art .pick { padding-left: 22px; }
-.rom-art .cmd.big { padding-left: 30px; }
-
-/* The page backdrop (js/romart.js): the world map or title screen drawn from the ROM. */
-html[data-backdrop] body::before {
+/* The world map around Rhone behind everything, scaled by js/backdrop.js to stay pixel-exact. */
+body::before {
     content: "";
     position: fixed;
     inset: 0;
-    background: var(--backdrop) center / var(--backdrop-size, cover) no-repeat;
+    background: url("../img/rhone.png") center / var(--backdrop-size, 3840px 2176px) no-repeat;
     image-rendering: pixelated;
-    opacity: .4;
+    opacity: .5;
     z-index: -1;
 }
-html[data-backdrop="map"] body::before { opacity: .5; }
