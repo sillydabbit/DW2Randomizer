@@ -16,6 +16,9 @@ window.dw2r = {
     remove: key => localStorage.removeItem(key),
     copy: text => navigator.clipboard.writeText(text),
     setUrl: url => { if (url !== location.href) history.replaceState(history.state, "", url); },
+    // Tell the page when the hash changes (a #flags=...&seed=... link pasted into an open tab).
+    // replaceState in setUrl never fires this, so the page's own updates don't echo back.
+    onHashChange: ref => window.addEventListener("hashchange", () => ref.invokeMethodAsync("HashChanged", location.hash)),
     // Scroll an element into view (the seed summary after generating).
     reveal: id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "end" }),
     // Let the browser paint the "working" state before the (blocking) generation starts.

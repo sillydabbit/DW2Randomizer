@@ -3,6 +3,7 @@
 @using DW2Randomizer.Core
 @inject IJSRuntime JS
 @inject NavigationManager Nav
+@implements IDisposable
 
 <PageTitle>Dragon Warrior II Randomizer</PageTitle>
 
@@ -277,11 +278,22 @@
             }
         }
 
-        var query = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query);
-        var startFlags = query["flags"] ?? savedFlags;
+        // As on dwrandomizer.com: a link's #flags=...&seed=... wins; otherwise the saved flags and a fresh random
+        // seed, and the address bar is left alone until something changes. Early links used ?flags=...&seed=...;
+        // those still work and are rewritten in the new form.
+        var uri = new Uri(Nav.Uri);
+        var (linkFlags, linkSeed) = ParseLink(uri.Fragment);
+        bool oldLink = false;
+        if (linkFlags == null && linkSeed == null)
+        {
+            (linkFlags, linkSeed) = ParseLink(uri.Query);
+            oldLink = linkFlags != null || linkSeed != null;
+        }
+        var startFlags = linkFlags ?? savedFlags;
         ApplyFlags(startFlags ?? StandardFlags, keepText: startFlags != null);
-        seed = query["seed"] ?? RandomSeed();
-        await UpdateUrl();
+        seed = linkSeed ?? RandomSeed();
+        if (oldLink) await UpdateUrl();
+        if (linkFlags != null) await SaveSettings();
 
         var stored = await JS.InvokeAsync<string?>("dw2r.load", RomKey);
         if (stored != null)
@@ -304,11 +316,48 @@
         return UpdateUrl();
     }
 
-    // The address bar always holds the current flags and seed (?flags=...&seed=...), so it can be
-    // copied straight into a race room, as with the dwrandomizer web apps. Replaces the history
-    // entry rather than adding one per keystroke.
-    Task UpdateUrl() =>
-        JS.InvokeVoidAsync("dw2r.setUrl", Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["flags"] = flags, ["seed"] = seed.Trim() })).AsTask();
+    // Once the flags or seed change, the address bar holds them (#flags=...&seed=...), so it can be copied
+    // straight into a race room, as on dwrandomizer.com. Replaces the history entry rather than adding one per keystroke.
+    string ShareUrl() => Nav.BaseUri + "#flags=" + Uri.EscapeDataString(flags) + "&seed=" + Uri.EscapeDataString(seed.Trim());
+
+    Task UpdateUrl() => JS.InvokeVoidAsync("dw2r.setUrl", ShareUrl()).AsTask();
+
+    // Reads flags and seed from a link's "#flags=...&seed=..." (or the older "?flags=...&seed=...").
+    static (string? flags, string? seed) ParseLink(string part)
+    {
+        string? f = null, sd = null;
+        foreach (var item in part.TrimStart('#', '?').Split('&'))
+        {
+            var kv = item.Split('=', 2);
+            if (kv.Length != 2) continue;
+            if (kv[0] == "flags") f = Uri.UnescapeDataString(kv[1]);
+            else if (kv[0] == "seed") sd = Uri.UnescapeDataString(kv[1]);
+        }
+        return (f, sd);
+    }
+
+    // A link pasted into the address bar of an open tab only changes the hash, so the page doesn't reload: apply it here.
+    DotNetObjectReference<Home>? selfRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        selfRef = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("dw2r.onHashChange", selfRef);
+    }
+
+    [JSInvokable]
+    public async Task HashChanged(string hash)
+    {
+        var (f, sd) = ParseLink(hash);
+        if (f == null && sd == null) return;
+        if (sd != null) seed = sd;
+        if (f != null) ApplyFlags(f, keepText: true);
+        await SaveSettings();
+        StateHasChanged();
+    }
+
+    public void Dispose() => selfRef?.Dispose();
 
     // Checkbox, radio or dropdown changed: rebuild the flag string from the options.
     async Task Sync()
@@ -480,8 +529,7 @@
 
     async Task CopyLink()
     {
-        var url = Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["flags"] = flags, ["seed"] = seed });
-        await JS.InvokeVoidAsync("dw2r.copy", url);
+        await JS.InvokeVoidAsync("dw2r.copy", ShareUrl());
         copied = true;
         StateHasChanged();
         await Task.Delay(1500);
