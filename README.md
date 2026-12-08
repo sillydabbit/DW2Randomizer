@@ -2,7 +2,7 @@
 
 A randomizer for Dragon Warrior II (NES). This repo picks up where [gameboy9's original Dragon Warrior 2 Randomizer](https://github.com/gameboy9/DW2Randomizer) left off: same randomizer, same flags, same seeds, now maintained here.
 
-- **Play in your browser:** https://sillydabbit.github.io/DW2Randomizer/
+- **Web app:** https://sillydabbit.github.io/DW2Randomizer/
 - **Windows app:** download the exe from [Releases](https://github.com/sillydabbit/DW2Randomizer/releases).
 
 Both need your own Dragon Warrior II (U) ROM. For the same ROM, seed and flags, they produce byte-identical ROMs, matching the community's 2.10.6a build, so checksums line up between racers.
