@@ -35,6 +35,6 @@ namespace DW2Randomizer.Web
         public const string Patterns = "Randomizes the attacks and spells monsters use in battle.";
 
         public const string Standard = "The flags the community races with: RXGUuQMZLSHCTAamVYr3g2x2e7.";
-        public const string Ultra = "The desktop app's Ultra Randomization button.";
+        public const string Ultra = "Turns on every randomization except equip effects, with Ridiculous randomness and 33% XP, gold and encounters.";
     }
 }
