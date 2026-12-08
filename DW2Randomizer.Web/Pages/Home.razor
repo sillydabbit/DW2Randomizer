@@ -83,7 +83,7 @@
             <div class="tab-body">
             @if (tab == "ADJUSTMENTS")
             {
-                <Toggle Wide Label="CHANGE ALL MONSTER STATS AND WEAPON VALUES TO REMIX VALUES" Flag="R" Help="@Help.Remix"
+                <Toggle Wide Label="USE REMIX MONSTER STATS AND WEAPON VALUES" Flag="R" Help="@Help.Remix"
                         @bind-Value="opt.ChangeStatsToRemix" @bind-Value:after="Sync" />
                 <div class="line" @onmouseenter="@(() => ShowHelp(Help.Intensity))">
                     <span class="key">RANDOMNESS</span>
