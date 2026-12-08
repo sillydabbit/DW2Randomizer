@@ -20,7 +20,7 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--page-bg); }
+html { background: var(--page-bg); scrollbar-gutter: stable; }  /* keep the scrollbar's space even when the page is short, so the map backdrop and windows never shift sideways */
 body { background: transparent; }  /* so the map backdrop (body::before) shows */
 html, body {
     margin: 0;
