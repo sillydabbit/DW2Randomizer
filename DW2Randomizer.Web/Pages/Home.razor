@@ -45,6 +45,10 @@
             @if (rom != null)
             {
                 <div class="line"><span class="val sha dim">@romSha1</span></div>
+                @if (!romIsVanilla)
+                {
+                    <div class="line warn">THIS ISN'T A CLEAN DRAGON WARRIOR II (U) ROM. A SEED MADE FROM IT MAY NOT WORK, AND ITS CHECKSUM WON'T MATCH OTHER RACERS'.</div>
+                }
             }
             @if (romError != null)
             {
@@ -175,6 +179,14 @@
                 {
                     <p class="dim">LOAD A ROM TO BEGIN.</p>
                 }
+                @if (askNonVanilla)
+                {
+                    <p class="warn">THIS ROM ISN'T VANILLA. RANDOMIZE IT ANYWAY?</p>
+                    <p>
+                        <button class="cmd" @onclick="ConfirmNonVanilla">YES</button>
+                        <button class="cmd" @onclick="() => askNonVanilla = false">NO</button>
+                    </p>
+                }
                 @if (error != null)
                 {
                     <p class="bad">@error</p>
@@ -235,9 +247,13 @@
     string seed = "";
     string flags = "";
 
+    // A Dragon Warrior II (U) ROM: a 16-byte iNES header followed by 256 KB of PRG ROM.
+    const int RomSize = 16 + 256 * 1024;
+
     byte[]? rom;
     string? romName, romSha1, romError;
     bool romIsVanilla;
+    bool askNonVanilla, nonVanillaOk;   // a non-vanilla ROM is randomized only after the player says yes, as on the desktop
 
     bool busy, copied;
     string? error, lastFile, lastChecksum;
@@ -270,8 +286,13 @@
         var stored = await JS.InvokeAsync<string?>("dw2r.load", RomKey);
         if (stored != null)
         {
-            try { await SetRom(Convert.FromBase64String(stored), await JS.InvokeAsync<string?>("dw2r.load", RomNameKey) ?? "saved ROM"); }
-            catch { await JS.InvokeVoidAsync("dw2r.remove", RomKey); }
+            // Only a vanilla ROM is ever saved; drop anything else (from an older version, or damaged).
+            byte[]? bytes = null;
+            try { bytes = Convert.FromBase64String(stored); } catch (FormatException) { }
+            if (bytes != null && bytes.Length == RomSize && IsVanilla(bytes))
+                SetRom(bytes, await JS.InvokeAsync<string?>("dw2r.load", RomNameKey) ?? "saved ROM");
+            else
+                await ForgetStoredRom();
         }
     }
 
@@ -385,35 +406,76 @@
     async Task LoadRom(InputFileChangeEventArgs e)
     {
         romError = null;
+        if (e.File.Size != RomSize)
+        {
+            // Not worth reading: no Dragon Warrior II (U) ROM has this size. Keep whatever was loaded before.
+            romError = $"{e.File.Name.ToUpperInvariant()} ISN'T A DRAGON WARRIOR II (U) ROM: IT IS {e.File.Size:N0} BYTES, AND THE ROM IS {RomSize:N0}.";
+            return;
+        }
+        byte[] bytes;
         try
         {
-            using var stream = e.File.OpenReadStream(maxAllowedSize: 1024 * 1024);
+            using var stream = e.File.OpenReadStream(maxAllowedSize: RomSize);
             using var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
-            await SetRom(ms.ToArray(), e.File.Name);
-            await JS.InvokeVoidAsync("dw2r.save", RomKey, Convert.ToBase64String(rom!));
+            bytes = ms.ToArray();
+        }
+        catch (Exception)
+        {
+            romError = "COULDN'T READ THAT FILE. TRY LOADING IT AGAIN.";
+            return;
+        }
+
+        SetRom(bytes, e.File.Name);
+        // Remember only a vanilla ROM, so a wrong file never comes back on the next visit.
+        if (romIsVanilla)
+        {
+            await JS.InvokeVoidAsync("dw2r.save", RomKey, Convert.ToBase64String(bytes));
             await JS.InvokeVoidAsync("dw2r.save", RomNameKey, romName);
         }
-        catch (Exception ex)
-        {
-            romError = "COULDN'T READ THAT FILE: " + ex.Message;
-        }
+        else
+            await ForgetStoredRom();
     }
 
-    Task SetRom(byte[] bytes, string name)
+    static bool IsVanilla(byte[] bytes) =>
+        Array.IndexOf(Randomizer.VanillaSha1s, Convert.ToHexString(SHA1.HashData(bytes)).ToLowerInvariant()) >= 0;
+
+    void SetRom(byte[] bytes, string name)
     {
         rom = bytes;
         romName = name;
         romSha1 = Convert.ToHexString(SHA1.HashData(bytes)).ToLowerInvariant();
         romIsVanilla = Array.IndexOf(Randomizer.VanillaSha1s, romSha1) >= 0;
-        return Task.CompletedTask;
+        askNonVanilla = nonVanillaOk = false;
+        ClearResult();
+    }
+
+    void ClearResult()
+    {
+        error = lastFile = lastChecksum = null;
+        lastSummary = null;
+        warnings.Clear();
     }
 
     async Task ForgetRom()
     {
-        rom = null; romName = romSha1 = null;
+        rom = null; romName = romSha1 = romError = null;
+        askNonVanilla = nonVanillaOk = false;
+        ClearResult();
+        await ForgetStoredRom();
+    }
+
+    async Task ForgetStoredRom()
+    {
         await JS.InvokeVoidAsync("dw2r.remove", RomKey);
         await JS.InvokeVoidAsync("dw2r.remove", RomNameKey);
+    }
+
+    Task ConfirmNonVanilla()
+    {
+        askNonVanilla = false;
+        nonVanillaOk = true;
+        return Generate();
     }
 
     async Task CopyLink()
@@ -428,7 +490,14 @@
 
     async Task Generate()
     {
-        error = null; lastFile = null; lastSummary = null; warnings.Clear();
+        ClearResult();
+        askNonVanilla = false;
+        if (rom == null) return;
+        if (!romIsVanilla && !nonVanillaOk)
+        {
+            askNonVanilla = true;
+            return;
+        }
         seed = seed.Trim();
         if (!int.TryParse(seed, out var n) || n < 0)
         {
@@ -442,11 +511,11 @@
         try
         {
             opt.Seed = seed;
-            var result = Randomizer.Generate(opt, rom!);
+            var result = Randomizer.Generate(opt, rom);
             warnings.AddRange(result.Warnings);
             if (result.Rom == null)
             {
-                error = "This seed didn't produce a ROM.";
+                error = "THIS SEED DIDN'T PRODUCE A ROM. TRY ANOTHER SEED.";
                 return;
             }
             lastFile = "DW2Random_" + seed + "_" + flags + ".nes";
@@ -456,7 +525,9 @@
         }
         catch (Exception ex)
         {
-            error = "Something went wrong: " + ex.Message;
+            // In the browser, ex.Message is often just a resource key (e.g. "Arg_IndexOutOfRangeException"); name the error type instead.
+            error = "SOMETHING WENT WRONG WHILE RANDOMIZING (" + ex.GetType().Name + "). " +
+                    (romIsVanilla ? "TRY ANOTHER SEED, OR RELOAD THE PAGE." : "THIS ROM ISN'T VANILLA, WHICH IS THE LIKELY CAUSE.");
         }
         finally
         {
