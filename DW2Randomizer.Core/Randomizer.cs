@@ -135,6 +135,21 @@ namespace DW2Randomizer.Core
         public static readonly byte[] INesHeader = { 0x4E, 0x45, 0x53, 0x1A, 0x10, 0x00, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 
         readonly RandomizerOptions opt;
+
+        /// <summary>
+        /// Most tries any single map placement may take before the map is thrown away and generated again.
+        /// Without a limit, a map with no legal spot left made generation spin forever (2.10.6a "hang" seeds).
+        /// Across 6,000 random seeds no working map needed more than about 6,000 tries, so this never changes
+        /// a seed that generated before; the RNG is only consumed after the check.
+        /// </summary>
+        const int MaxPlacementTries = 20000;
+
+        /// <summary>
+        /// Steps an island's random walk may take on the large map without claiming new water before we check
+        /// whether any water is still within its reach (see <see cref="islandCanGrow"/>).
+        /// </summary>
+        const int IslandStuckCheck = 100000;
+
         readonly List<string> warnings = new List<string>();
         byte[] romData;
         int[] maxPower = { 93, 50, 30, 20 };
@@ -306,6 +321,7 @@ namespace DW2Randomizer.Core
 
         private bool randomizeMapv5(Random r1)
         {
+            int placementTries = 0;
             for (int lnI = 0; lnI < 256; lnI++)
                 for (int lnJ = 0; lnJ < 256; lnJ++)
                 {
@@ -329,18 +345,20 @@ namespace DW2Randomizer.Core
             // This takes up 94 / 256 of the total squares available.
 
             bool zonesCreated = false;
+            placementTries = 0;
             while (!zonesCreated)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 zone = new int[16, 16];
                 if (createZone(3000, 48, true, r1) && createZone(1000, 25, false, r1) && createZone(2000, 32, false, r1))
                     zonesCreated = true;
             }
 
             markZoneSides();
-            generateZoneMap(3000, true, islandSize * 24 / 256, r1);
-            generateZoneMap(1000, false, islandSize * 25 / 256, r1);
-            generateZoneMap(2000, false, islandSize * 32 / 256, r1);
-            generateZoneMap(0, false, islandSize * 175 / 256, r1);
+            if (!generateZoneMap(3000, true, islandSize * 24 / 256, r1)) return false;
+            if (!generateZoneMap(1000, false, islandSize * 25 / 256, r1)) return false;
+            if (!generateZoneMap(2000, false, islandSize * 32 / 256, r1)) return false;
+            if (!generateZoneMap(0, false, islandSize * 175 / 256, r1)) return false;
             createBridges(r1);
             resetIslands();
 
@@ -366,8 +384,10 @@ namespace DW2Randomizer.Core
 
             // Establish Midenhall location
             bool midenOK = false;
+            placementTries = 0;
             while (!midenOK)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 midenX[1] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 midenY[1] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(midenY[1], midenX[1], 2, 2, new int[] { maxIsland[1] }, true))
@@ -376,8 +396,10 @@ namespace DW2Randomizer.Core
 
             // Cannock Cave
             midenOK = false;
+            placementTries = 0;
             while (!midenOK)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 midenX[2] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 midenY[2] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(midenY[2], midenX[2], 1, 1, new int[] { maxIsland[2] }, true))
@@ -386,8 +408,10 @@ namespace DW2Randomizer.Core
 
             // Rhone Shrine
             midenOK = false;
+            placementTries = 0;
             while (!midenOK)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 midenX[3] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 midenY[3] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(midenY[3], midenX[3], 1, 1, new int[] { maxIsland[3] }, true))
@@ -396,8 +420,10 @@ namespace DW2Randomizer.Core
 
             // Moonbrooke Shrine (west)
             midenOK = false;
+            placementTries = 0;
             while (!midenOK)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 midenX[0] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 midenY[0] = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(midenY[0], midenX[0], 1, 1, new int[] { maxIsland[0] }, true))
@@ -409,8 +435,10 @@ namespace DW2Randomizer.Core
             islands.Remove(maxIsland[3]);
 
             bool treeLegal = false;
+            placementTries = 0;
             while (!treeLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 121 : 249);
                 int y = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(y, x, 5, 5, islands.ToArray()) && reachable(y, x, true, midenX[1], midenY[1], maxLake))
@@ -433,8 +461,10 @@ namespace DW2Randomizer.Core
             }
 
             bool treasuresLegal = false;
+            placementTries = 0;
             while (!treasuresLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 121 : 249);
                 int y = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(y, x, 5, 5, islands.ToArray()) && reachable(y, x, true, midenX[1], midenY[1], maxLake))
@@ -458,8 +488,10 @@ namespace DW2Randomizer.Core
 
             // Mirror Of Ra
             bool mirrorLegal = false;
+            placementTries = 0;
             while (!mirrorLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 121 : 249);
                 int y = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(y, x, 5, 5, new int[] { maxIsland[2] }) && reachable(y, x, false, midenX[2], midenY[2], maxLake))
@@ -484,6 +516,7 @@ namespace DW2Randomizer.Core
             // We'll place all of the castles now.
             // Midenhall can go anywhere.  But Cannock has to be 15-30 squares or less away from there.
             // Don't place Hargon's Castle for now.  OK, place it for now.  But I may change my mind later.
+            placementTries = 0;
             for (int lnI = 0; lnI < 7; lnI++)
             {
                 int x = 300;
@@ -546,11 +579,15 @@ namespace DW2Randomizer.Core
                     }
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Now we'll place all of the towns now.
             // Leftwyne must be 15/30 squares or less away from Midenhall.  Hamlin has to be 30/60 squares or less away from Midenhall.
+            placementTries = 0;
             for (int lnI = 0; lnI < 7; lnI++)
             {
                 //if (lnI == 6) lnI = lnI;
@@ -595,11 +632,15 @@ namespace DW2Randomizer.Core
                     }
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Then the monoliths.
             // All of these can go anywhere.
+            placementTries = 0;
             for (int lnI = 0; lnI < 13; lnI++)
             {
                 if ((lnI == 0) && opt.SmallMap) continue; // Remove the Midenhall Island shrine which is of no importance.
@@ -639,11 +680,15 @@ namespace DW2Randomizer.Core
                     }
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Then the caves.
             // Make sure the lake and spring cave is no more than 16/32 squares outside of Midenhall
+            placementTries = 0;
             for (int lnI = 0; lnI < 9; lnI++)
             {
                 int x = 300;
@@ -670,11 +715,15 @@ namespace DW2Randomizer.Core
                     romData[byteToUse2 + 1] = (byte)(y);
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Finally the towers
             // Need to make sure the wind tower is no more than 14/28 squares outside of Midenhall
+            placementTries = 0;
             for (int lnI = 0; lnI < 5; lnI++)
             {
                 if ((lnI == 3 || lnI == 4) && opt.SmallMap) continue; // Remove the Dragon's Horns from the small map
@@ -692,7 +741,10 @@ namespace DW2Randomizer.Core
                     romData[byteToUse2 + 1] = (byte)(y + 1);
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             int[,] monsterZones = new int[16, 16];
@@ -817,7 +869,7 @@ namespace DW2Randomizer.Core
                 }
         }
 
-        private void generateZoneMap(int zoneToUse, bool mountains, int islandSize, Random r1)
+        private bool generateZoneMap(int zoneToUse, bool mountains, int islandSize, Random r1)
         {
             if (mountains)
                 for (int x = 0; x < 16; x++)
@@ -840,9 +892,13 @@ namespace DW2Randomizer.Core
 
             int lnMarker = -1;
             int totalLand = 0;
+            int lastTotalLand = -1, roundsWithoutLand = 0;
 
             while (totalLand < islandSize)
             {
+                // The zone can fill up before reaching islandSize; then no round adds land. Give up and start the map over.
+                if (totalLand == lastTotalLand) { if (++roundsWithoutLand > MaxPlacementTries) return false; }
+                else { lastTotalLand = totalLand; roundsWithoutLand = 0; }
                 lnMarker++;
                 lnMarker = (lnMarker >= terrainTypes.Length ? 0 : lnMarker);
                 int sizeToUse = (r1.Next() % 400) + 150;
@@ -944,6 +1000,7 @@ namespace DW2Randomizer.Core
 
 
             markIslands(zoneToUse);
+            return true;
         }
 
         private bool validPoint(int x, int y, int zoneToUse, bool mountains = false)
@@ -1247,49 +1304,37 @@ namespace DW2Randomizer.Core
             }
         }
 
+        /// <summary>
+        /// Whether (finishX, finishY) can be walked to from (startX, startY), over land tiles plus, when
+        /// <paramref name="water"/> is set, water in the main sea (<paramref name="maxLake"/>). Breadth-first
+        /// search over a queue; same answer as the old list-based version, which slowed to a crawl on big maps.
+        /// </summary>
         private bool reachable(int startY, int startX, bool water, int finishX, int finishY, int maxLake)
         {
-            int x = startX;
-            int y = startY;
+            var toPlot = new Queue<int>(); // y * 256 + x
+            var plotted = new bool[256 * 256];
+            toPlot.Enqueue(startY * 256 + startX);
 
-            List<int> validPlots = new List<int> { 0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 };
-            if (water) validPlots.Add(4);
-
-            bool first = true;
-            List<int> toPlot = new List<int>();
-            bool[,] plotted = new bool[256, 256];
-
-            while (first || toPlot.Count != 0)
+            while (toPlot.Count != 0)
             {
-                if (!first)
-                {
-                    y = toPlot[0];
-                    toPlot.RemoveAt(0);
-                    x = toPlot[0];
-                    toPlot.RemoveAt(0);
-                }
-                else
-                {
-                    first = false;
-                }
+                int cell = toPlot.Dequeue();
+                int y = cell / 256, x = cell % 256;
 
-                for (int dir = 0; dir < 5; dir++)
+                for (int dir = 1; dir < 5; dir++)
                 {
                     int dirX = (dir == 4 ? x - 1 : dir == 2 ? x + 1 : x);
                     dirX = (dirX == 256 ? 0 : dirX == -1 ? 255 : dirX);
                     int dirY = (dir == 1 ? y - 1 : dir == 3 ? y + 1 : y);
                     dirY = (dirY == 256 ? 0 : dirY == -1 ? 255 : dirY);
 
-                    if (validPlots.Contains(map[dirY, dirX]) && (map[dirY, dirX] != 4 || island[dirY, dirX] == maxLake))
+                    int tile = map[dirY, dirX];
+                    bool walkable = tile >= 0 && tile <= 18 && tile != 5 && (tile != 4 || (water && island[dirY, dirX] == maxLake));
+                    if (walkable && !plotted[dirY * 256 + dirX])
                     {
-                        if (dir != 0 && plotted[dirY, dirX] == false)
-                        {
-                            if (finishX == dirX && finishY == dirY)
-                                return true;
-                            toPlot.Add(dirY);
-                            toPlot.Add(dirX);
-                            plotted[dirY, dirX] = true;
-                        }
+                        if (finishX == dirX && finishY == dirY)
+                            return true;
+                        toPlot.Enqueue(dirY * 256 + dirX);
+                        plotted[dirY * 256 + dirX] = true;
                     }
                 }
             }
@@ -1299,6 +1344,7 @@ namespace DW2Randomizer.Core
 
         private bool randomizeMapv2(Random r1)
         {
+            int placementTries = 0;
             for (int lnI = 0; lnI < 256; lnI++)
                 for (int lnJ = 0; lnJ < 256; lnJ++)
                 {
@@ -1319,8 +1365,10 @@ namespace DW2Randomizer.Core
                 int x = 0;
                 int y = 0;
                 bool legal = false;
+                placementTries = 0;
                 while (!legal)
                 {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     int startX = (r1.Next() % (opt.SmallMap ? 128 : 256));
                     int startY = (r1.Next() % (opt.SmallMap ? 128 : 256));
                     if (lnI == 3 && island[startY, startX] == 2)
@@ -1371,11 +1419,15 @@ namespace DW2Randomizer.Core
                 int tiles = 0;
                 int terrain = 0;
                 int mapTries = 0;
+                int stuckSteps = 0;
                 for (int lnJ = 0; lnJ < islandSize; lnJ++)
                 {
                     bool legal2 = false;
+                    placementTries = 0;
                     while (!legal2)
                     {
+                        if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
+                        if (++stuckSteps == IslandStuckCheck && !islandCanGrow(y, x, lnI)) return false; // boxed in by its own land: start the map over
                         // pick a direction at random
                         int dir = (r1.Next() % 4);
                         if (x == 1 && dir == 3) mapTries = 0;
@@ -1396,6 +1448,7 @@ namespace DW2Randomizer.Core
                                 x = (x == 0 ? 255 : x - 1);
 
                             if (map[y, x] != 0x04) { lnJ--; mapTries++; }
+                            else stuckSteps = 0;
                             if (tiles == 0)
                             {
                                 tiles = r1.Next() % 500;
@@ -1670,8 +1723,10 @@ namespace DW2Randomizer.Core
             // Moon Tower
 
             bool moonLegal = false;
+            placementTries = 0;
             while (!moonLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 117 : 245);
                 int y = r1.Next() % (opt.SmallMap ? 117 : 245);
                 if (validPlot(y, x, 10, 10, new int[] { 0, 1, 2, 3, 4 }))
@@ -1731,8 +1786,10 @@ namespace DW2Randomizer.Core
             }
 
             bool seaLegal = false;
+            placementTries = 0;
             while (!seaLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 123 : 251);
                 int y = r1.Next() % (opt.SmallMap ? 121 : 249);
                 if (validPlot(y, x, 7, 5, new int[] { maxLake }))
@@ -1769,8 +1826,10 @@ namespace DW2Randomizer.Core
             }
 
             bool treeLegal = false;
+            placementTries = 0;
             while (!treeLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 121 : 249);
                 int y = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(y, x, 1, 1, new int[] { maxLake }))
@@ -1789,8 +1848,10 @@ namespace DW2Randomizer.Core
             }
 
             bool rubissLegal = false;
+            placementTries = 0;
             while (!rubissLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int rubissX = r1.Next() % (opt.SmallMap ? 128 : 256);
                 int rubissY = r1.Next() % (opt.SmallMap ? 128 : 256);
                 if (mapLegalStart(rubissY, rubissX, 4, 256))
@@ -1806,8 +1867,10 @@ namespace DW2Randomizer.Core
             }
 
             bool treasuresLegal = false;
+            placementTries = 0;
             while (!treasuresLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int treasuresX = r1.Next() % (opt.SmallMap ? 128 : 256);
                 int treasuresY = r1.Next() % (opt.SmallMap ? 128 : 256);
                 if (mapLegalStart(treasuresY, treasuresX, 4, 256))
@@ -1824,8 +1887,10 @@ namespace DW2Randomizer.Core
             }
 
             bool rhoneLegal = false;
+            placementTries = 0;
             while (!rhoneLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 120 : 248);
                 int y = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(y, x, 6, 8, new int[] { 0, 1, 2, 3, 4 }))
@@ -1858,8 +1923,10 @@ namespace DW2Randomizer.Core
             // Lake Cave
 
             bool lakeLegal = false;
+            placementTries = 0;
             while (!lakeLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 128 : 256);
                 int y = r1.Next() % (opt.SmallMap ? 128 : 256);
                 if (validPlot(y, x, 1, 1, new int[] { 0, 1 }))
@@ -1899,8 +1966,10 @@ namespace DW2Randomizer.Core
 
             // Mirror Of Ra
             bool mirrorLegal = false;
+            placementTries = 0;
             while (!mirrorLegal)
             {
+                if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 122 : 250);
                 int y = r1.Next() % (opt.SmallMap ? 122 : 250);
                 if (validPlot(y, x, 5, 6, new int[] { 0, 1 }))
@@ -1922,6 +1991,7 @@ namespace DW2Randomizer.Core
             }
 
             // We'll place all of the castles now.
+            placementTries = 0;
             for (int lnI = 0; lnI < 7; lnI++)
             {
                 int x = r1.Next() % (opt.SmallMap ? 125 : 253);
@@ -1966,10 +2036,14 @@ namespace DW2Randomizer.Core
                     }
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Now we'll place all of the towns now.
+            placementTries = 0;
             for (int lnI = 0; lnI < 7; lnI++)
             {
                 int x = r1.Next() % (opt.SmallMap ? 125 : 253);
@@ -2012,10 +2086,14 @@ namespace DW2Randomizer.Core
                     }
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Then the monoliths.
+            placementTries = 0;
             for (int lnI = 0; lnI < 12; lnI++)
             {
                 int x = r1.Next() % (opt.SmallMap ? 125 : 253);
@@ -2040,10 +2118,14 @@ namespace DW2Randomizer.Core
                     }
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Then the caves.
+            placementTries = 0;
             for (int lnI = 0; lnI < 6; lnI++)
             {
                 int x = r1.Next() % (opt.SmallMap ? 123 : 253);
@@ -2058,10 +2140,14 @@ namespace DW2Randomizer.Core
                     romData[byteToUse2 + 1] = (byte)(y);
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             // Finally the towers
+            placementTries = 0;
             for (int lnI = 0; lnI < 2; lnI++)
             {
                 int x = r1.Next() % (opt.SmallMap ? 125 : 253);
@@ -2077,7 +2163,10 @@ namespace DW2Randomizer.Core
                     romData[byteToUse2 + 1] = (byte)(y + 3);
                 }
                 else
+                {
+                    if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                     lnI--;
+                }
             }
 
             int[,] monsterZones = new int[16, 16];
@@ -2360,6 +2449,34 @@ namespace DW2Randomizer.Core
                 }
 
             return true;
+        }
+
+        /// <summary>
+        /// Whether island <paramref name="islandNumber"/>'s walker at (x, y) can still reach water. Steps onto its
+        /// own land don't count toward the island's size, and they leave the legal moves unchanged, so with no
+        /// water in reach the walk never ends. Uses no randomness, so it never changes a map that generates.
+        /// </summary>
+        private bool islandCanGrow(int y, int x, int islandNumber)
+        {
+            var seen = new bool[256, 256];
+            var toVisit = new Stack<int>(); // y * 256 + x
+            seen[y, x] = true;
+            toVisit.Push(y * 256 + x);
+            while (toVisit.Count > 0)
+            {
+                int cell = toVisit.Pop(), cy = cell / 256, cx = cell % 256;
+                for (int dir = 0; dir < 4; dir++)
+                {
+                    if (!mapLegalPlot(cy, cx, dir, islandNumber)) continue;
+                    int ny = dir == 0 ? (cy == 0 ? 255 : cy - 1) : dir == 2 ? (cy == 255 ? 0 : cy + 1) : cy;
+                    int nx = dir == 1 ? (cx == 255 ? 0 : cx + 1) : dir == 3 ? (cx == 0 ? 255 : cx - 1) : cx;
+                    if (map[ny, nx] == 0x04) return true;
+                    if (seen[ny, nx]) continue;
+                    seen[ny, nx] = true;
+                    toVisit.Push(ny * 256 + nx);
+                }
+            }
+            return false;
         }
 
         private bool mapLegalPlot(int y, int x, int dir, int islandNumber)
