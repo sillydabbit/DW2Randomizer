@@ -170,7 +170,12 @@ namespace DW2Randomizer.Core
 
         Randomizer(RandomizerOptions options, byte[] vanillaRom)
         {
-            opt = options;
+            // A blank setting means 100%. The Windows app sends blanks when the flag box is empty, and
+            // reading blank as "not 100%" used to patch the top-level XP cap (2.10.6a and earlier).
+            opt = options.Copy();
+            if (string.IsNullOrEmpty(opt.XPReq)) opt.XPReq = "100%";
+            if (string.IsNullOrEmpty(opt.GPReq)) opt.GPReq = "100%";
+            if (string.IsNullOrEmpty(opt.EncounterRate)) opt.EncounterRate = "100%";
             romData = (byte[])vanillaRom.Clone();
             NormalizeHeader(romData);
         }

@@ -35,6 +35,8 @@ namespace DW2Randomizer.Core
         public string XPReq = "100%";
         public string EncounterRate = "100%";
 
+        internal RandomizerOptions Copy() => (RandomizerOptions)MemberwiseClone();
+
         /// <summary>Reads a flag string the same way the form's flag box does. AllDogs and names are not part of flags.</summary>
         public static RandomizerOptions FromFlags(string flags, string seed)
         {
