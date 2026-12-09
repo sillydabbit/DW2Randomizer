@@ -1352,6 +1352,8 @@ namespace DW2Randomizer.Core
         private bool randomizeMapv2(Random r1)
         {
             int placementTries = 0;
+            // Moon Tower lagoon, water gate and channel tiles, packed as (y * 256 + x) * 256 + tile.
+            List<int> moonTiles = new List<int>();
             for (int lnI = 0; lnI < 256; lnI++)
                 for (int lnJ = 0; lnJ < 256; lnJ++)
                 {
@@ -1761,9 +1763,15 @@ namespace DW2Randomizer.Core
                     while (island[y + 2, riverX] != maxLake)
                     {
                         map[y + 2, riverX] = 0x04;
+                        moonTiles.Add(((y + 2) * 256 + riverX) * 256 + 0x04);
                         riverX++;
                         riverX = (riverX == 256 ? 0 : riverX);
                     }
+
+                    for (int lnJ = 1; lnJ <= 5; lnJ++)
+                        for (int lnK = 1; lnK <= 8; lnK++)
+                            if (lnK <= 5 || lnJ <= 3)
+                                moonTiles.Add(((y + lnJ) * 256 + x + lnK) * 256 + map[y + lnJ, x + lnK]);
 
                     moonLegal = true;
                 }
@@ -2184,6 +2192,11 @@ namespace DW2Randomizer.Core
                             monsterZones[mzY, mzX] += (64 * (r1.Next() % 4));
                     }
                 }
+
+            // Later placements (caves, towns, monoliths, treasure spots...) can land on the Moon Tower's lagoon,
+            // water gate or channel and cut off the way to the tower. Start the map over if any of it changed.
+            foreach (int moonTile in moonTiles)
+                if (map[moonTile >> 16, (moonTile >> 8) & 0xff] != (moonTile & 0xff)) return false;
 
             // Now let's enter all of this into the ROM...
             // The sprite tables start right after the map's space, so a map that doesn't fit would overwrite
