@@ -150,6 +150,12 @@ namespace DW2Randomizer.Core
         /// </summary>
         const int IslandStuckCheck = 100000;
 
+        /// <summary>Where the compressed overworld map goes (CPU address; file offset is + 0x4010).</summary>
+        const int MapDataStart = 0x9f97;
+
+        /// <summary>First byte past the map's space: the sprite tables start here.</summary>
+        const int MapDataEnd = 0xb8f7;
+
         readonly List<string> warnings = new List<string>();
         byte[] romData;
         int[] maxPower = { 93, 50, 30, 20 };
@@ -787,7 +793,10 @@ namespace DW2Randomizer.Core
                 }
 
             // Now let's enter all of this into the ROM...
-            int lnPointer = 0x9f97;
+            // The sprite tables start right after the map's space, so a map that doesn't fit would overwrite
+            // them (the corrupted hero sprite players saw on large maps). Start the map over instead.
+            if (MapDataStart + mapBytes() > MapDataEnd) return false;
+            int lnPointer = MapDataStart;
 
             for (int lnI = 0; lnI <= 256; lnI++) // <---- There is a final pointer for lnI = 256, probably indicating the conclusion of the map.
             {
@@ -816,13 +825,6 @@ namespace DW2Randomizer.Core
                         lnJ++;
                     }
                 }
-            }
-            //lnPointer = lnPointer;
-            if (lnPointer >= 0xb8f7)
-            {
-                warnings.Add("WARNING:  The map might have taken too much ROM space...");
-                // Might have to compress further to remove one byte stuff
-                // Must compress the map by getting rid of further 1 byte lakes
             }
 
             // Ensure monster zones are 8x8
@@ -1619,30 +1621,7 @@ namespace DW2Randomizer.Core
 
             while (mapBad && tilesToCompress <= 16)
             {
-                int bytesUsed = 0;
-                for (int lnI = 0; lnI < 256; lnI++)
-                {
-                    int lnJ = 0;
-                    while (lnI < 256 && lnJ < 256)
-                    {
-                        if (map[lnI, lnJ] >= 1 && map[lnI, lnJ] <= 7)
-                        {
-                            int tileNumber = 0;
-                            int numberToMatch = map[lnI, lnJ];
-                            while (lnJ < 256 && tileNumber < 32 && map[lnI, lnJ] == numberToMatch && tileNumber < 32)
-                            {
-                                tileNumber++;
-                                lnJ++;
-                            }
-                            bytesUsed++;
-                        }
-                        else
-                        {
-                            bytesUsed++;
-                            lnJ++;
-                        }
-                    }
-                }
+                int bytesUsed = mapBytes();
 
                 if (bytesUsed <= 6350) // Actually 6496, but there are more features coming to the so we need some insurance.
                     mapBad = false;
@@ -2202,7 +2181,10 @@ namespace DW2Randomizer.Core
                 }
 
             // Now let's enter all of this into the ROM...
-            int lnPointer = 0x9f97;
+            // The sprite tables start right after the map's space, so a map that doesn't fit would overwrite
+            // them (the corrupted hero sprite players saw on large maps). Start the map over instead.
+            if (MapDataStart + mapBytes() > MapDataEnd) return false;
+            int lnPointer = MapDataStart;
 
             for (int lnI = 0; lnI <= 256; lnI++) // <---- There is a final pointer for lnI = 256, probably indicating the conclusion of the map.
             {
@@ -2231,13 +2213,6 @@ namespace DW2Randomizer.Core
                         lnJ++;
                     }
                 }
-            }
-            //lnPointer = lnPointer;
-            if (lnPointer >= 0xb8f7)
-            {
-                warnings.Add("WARNING:  The map might have taken too much ROM space...");
-                // Might have to compress further to remove one byte stuff
-                // Must compress the map by getting rid of further 1 byte lakes
             }
 
             // Adjust monster zones
@@ -2449,6 +2424,36 @@ namespace DW2Randomizer.Core
                 }
 
             return true;
+        }
+
+        /// <summary>
+        /// Bytes the overworld map takes once compressed: each row is runs of up to 32 of the same land tile
+        /// (1-7) in one byte, and one byte for every other tile.
+        /// </summary>
+        private int mapBytes()
+        {
+            int bytesUsed = 0;
+            for (int lnI = 0; lnI < 256; lnI++)
+            {
+                int lnJ = 0;
+                while (lnJ < 256)
+                {
+                    if (map[lnI, lnJ] >= 1 && map[lnI, lnJ] <= 7)
+                    {
+                        int tileNumber = 0;
+                        int numberToMatch = map[lnI, lnJ];
+                        while (lnJ < 256 && tileNumber < 32 && map[lnI, lnJ] == numberToMatch)
+                        {
+                            tileNumber++;
+                            lnJ++;
+                        }
+                    }
+                    else
+                        lnJ++;
+                    bytesUsed++;
+                }
+            }
+            return bytesUsed;
         }
 
         /// <summary>
