@@ -177,6 +177,7 @@ namespace DW2Randomizer.Core
             if (string.IsNullOrEmpty(opt.GPReq)) opt.GPReq = "100%";
             if (string.IsNullOrEmpty(opt.EncounterRate)) opt.EncounterRate = "100%";
             if (string.IsNullOrEmpty(opt.HatStrength)) opt.HatStrength = "25%";
+            if (string.IsNullOrEmpty(opt.FieldHatStrength)) opt.FieldHatStrength = "Off";
             romData = (byte[])vanillaRom.Clone();
             NormalizeHeader(romData);
         }
@@ -229,6 +230,7 @@ namespace DW2Randomizer.Core
             if (opt.Experimental)
                 experimentalSpeedHacks();
             setHatStrength();
+            setFieldHatStrength();
             skipPrologue();
             reviveAllCharsOnCOD();
             result.ChecksumRom = (byte[])romData.Clone();
@@ -4547,21 +4549,106 @@ namespace DW2Randomizer.Core
             }
         }
 
+        /// <summary>MP cost while wearing the Mysterious Hat: cost - max(1, cost * percent / 100), never below 1. Percent 0 means no cut.</summary>
+        private static byte hatCost(int cost, int percent)
+        {
+            if (percent == 0 || cost == 0) return (byte)cost;
+            return (byte)Math.Max(1, cost - Math.Max(1, cost * percent / 100));
+        }
+
+        private static int hatPercent(string setting)
+        {
+            return setting == "25%" ? 25 : setting == "50%" ? 50 : setting == "75%" ? 75 : 0;
+        }
+
         /// <summary>
-        /// Rebuilds the battle MP costs used while the Mysterious Hat is equipped (bank 4 $B4F9; field casting never
-        /// checks the hat). Spell ids 1-15 cost romData[0x13509 + id] normally and romData[0x13518 + id] with the hat.
-        /// cost - max(1, cost * p / 100), at least 1, gives the game's own table at 25%, so 25% writes nothing.
+        /// Rebuilds the battle MP costs used while the Mysterious Hat is equipped (bank 4 $B4F9). Spell ids 1-15 cost
+        /// romData[0x13509 + id] normally and romData[0x13518 + id] with the hat. At 25% hatCost gives the game's own
+        /// table, so 25% writes nothing; "Off" makes the hat costs equal the normal ones.
         /// Uses no randomness. Runs after spell strengths, so it starts from whatever normal costs those left.
         /// </summary>
         private void setHatStrength()
         {
-            int percent = opt.HatStrength == "50%" ? 50 : opt.HatStrength == "75%" ? 75 : 25;
-            if (percent == 25) return;
+            if (opt.HatStrength != "50%" && opt.HatStrength != "75%" && opt.HatStrength != "Off") return;
+            int percent = hatPercent(opt.HatStrength);
             for (int id = 1; id <= 15; id++)
+                romData[0x13518 + id] = hatCost(romData[0x13509 + id], percent);
+        }
+
+        // Field spell code in bank 6 that this replaces (vanilla bytes), and where it sits in the file.
+        const int fieldHatCheckSite = 0x18b87;   // $8B77: TAX / JSR $8DAA / LDA $063D,Y / CMP $8CDD,X
+        const int fieldHatSpendSite = 0x18bb4;   // $8BA4: JSR $8DAA / LDX $96 / LDA $063D,Y / SEC / SBC $8CDD,X / STA $063D,Y
+        static readonly byte[] fieldHatCheckOld = { 0xaa, 0x20, 0xaa, 0x8d, 0xb9, 0x3d, 0x06, 0xdd, 0xdd, 0x8c };
+        static readonly byte[] fieldHatSpendOld = { 0x20, 0xaa, 0x8d, 0xa6, 0x96, 0xb9, 0x3d, 0x06, 0x38, 0xfd, 0xdd, 0x8c, 0x99, 0x3d, 0x06 };
+        const int fieldCostTable = 0x18ced;      // bank 6 $8CDD, indexed by field spell id
+
+        /// <summary>
+        /// Makes the Mysterious Hat cut MP costs outside battle too. The game's field code never checks the hat, so both
+        /// places that read the field cost table now far-call (JSR $FE97 + selector $E1) a routine in bank 7's unused
+        /// space, through bank 7's empty pointer slot 1. The routine checks the caster's inventory for the equipped hat
+        /// ($C4B0 in the fixed bank), reads its own copy of the normal or hat cost, and does the MP check (carry clear on
+        /// entry) or the deduction (carry set) the replaced code did, leaving A, X and Y as it did.
+        /// "Off" (the default) changes nothing. Uses no randomness.
+        /// </summary>
+        private void setFieldHatStrength()
+        {
+            int percent = hatPercent(opt.FieldHatStrength);
+            if (percent == 0) return;
+
+            bool matches = true;
+            for (int i = 0; i < fieldHatCheckOld.Length; i++) matches &= romData[fieldHatCheckSite + i] == fieldHatCheckOld[i];
+            for (int i = 0; i < fieldHatSpendOld.Length; i++) matches &= romData[fieldHatSpendSite + i] == fieldHatSpendOld[i];
+            matches &= romData[0x1c012] == 0x00 && romData[0x1c013] == 0x00;
+            if (!matches)
             {
-                int cost = romData[0x13509 + id];
-                romData[0x13518 + id] = (byte)Math.Max(1, cost - Math.Max(1, cost * percent / 100));
+                warnings.Add("The field Mysterious Hat option couldn't be applied to this ROM.");
+                return;
             }
+
+            const int routine = 0x1cd10;   // bank 7 $8D00
+            byte[] code = {
+                0x08,                   // $8D00 PHP            keep the mode (carry)
+                0xaa,                   //       TAX            X = spell id
+                0xa5, 0x97,             //       LDA $97        caster
+                0x85, 0x9c,             //       STA $9C
+                0xa9, 0x61,             //       LDA #$61       equipped Mysterious Hat
+                0x20, 0xb0, 0xc4,       //       JSR $C4B0      carry set if the caster has it (X kept)
+                0xbd, 0x80, 0x8d,       //       LDA $8D80,X    normal cost
+                0x90, 0x03,             //       BCC +3
+                0xbd, 0xa0, 0x8d,       //       LDA $8DA0,X    hat cost
+                0x85, 0x9b,             // $8D13 STA $9B
+                0xa0, 0x00,             //       LDY #$00       same as $8DAA: Y = caster's stat offset
+                0xa5, 0x97,             //       LDA $97
+                0xf0, 0x08,             //       BEQ $8D23
+                0xa0, 0x12,             //       LDY #$12
+                0xc9, 0x01,             //       CMP #$01
+                0xf0, 0x02,             //       BEQ $8D23
+                0xa0, 0x24,             //       LDY #$24
+                0x28,                   // $8D23 PLP
+                0xb0, 0x06,             //       BCS $8D2C
+                0xb9, 0x3d, 0x06,       //       LDA $063D,Y    check: carry set if MP >= cost
+                0xc5, 0x9b,             //       CMP $9B
+                0x60,                   //       RTS
+                0xb9, 0x3d, 0x06,       // $8D2C LDA $063D,Y    spend
+                0x38,                   //       SEC
+                0xe5, 0x9b,             //       SBC $9B
+                0x99, 0x3d, 0x06,       //       STA $063D,Y
+                0x60                    //       RTS
+            };
+            Array.Copy(code, 0, romData, routine, code.Length);
+            for (int id = 0; id < 32; id++)
+            {
+                int cost = romData[fieldCostTable + id];
+                romData[0x1cd90 + id] = (byte)cost;                                  // $8D80 normal costs
+                romData[0x1cdb0 + id] = id >= 9 ? hatCost(cost, percent) : (byte)cost; // $8DA0 hat costs (ids below 9 aren't field spells)
+            }
+            romData[0x1c012] = 0x00;   // bank 7 pointer slot 1 = $8D00
+            romData[0x1c013] = 0x8d;
+
+            byte[] check = { 0x18, 0x20, 0x97, 0xfe, 0xe1, 0xea, 0xea, 0xea, 0xea, 0xea };                   // CLC / JSR $FE97 / .db $E1
+            byte[] spend = { 0xa5, 0x96, 0x38, 0x20, 0x97, 0xfe, 0xe1, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea }; // LDA $96 / SEC / JSR $FE97 / .db $E1
+            Array.Copy(check, 0, romData, fieldHatCheckSite, check.Length);
+            Array.Copy(spend, 0, romData, fieldHatSpendSite, spend.Length);
         }
 
         private void halfExpAndGoldReq(bool special = false)

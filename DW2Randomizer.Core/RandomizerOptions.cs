@@ -34,8 +34,10 @@ namespace DW2Randomizer.Core
         public string GPReq = "100%";
         public string XPReq = "100%";
         public string EncounterRate = "100%";
-        /// <summary>How much the Mysterious Hat cuts MP costs in battle. "25%" is the game's own table.</summary>
+        /// <summary>How much the Mysterious Hat cuts MP costs in battle: "25%" (the game's own table), "50%", "75%" or "Off".</summary>
         public string HatStrength = "25%";
+        /// <summary>How much the Mysterious Hat cuts MP costs outside battle: "Off" (the game's own behavior), "25%", "50%" or "75%".</summary>
+        public string FieldHatStrength = "Off";
 
         internal RandomizerOptions Copy() => (RandomizerOptions)MemberwiseClone();
 
@@ -72,7 +74,8 @@ namespace DW2Randomizer.Core
             o.XPReq = flags.Contains("x1") ? "75%" : flags.Contains("x2") ? "50%" : flags.Contains("x3") ? "33%" : "100%";
             o.EncounterRate = flags.Contains("e1") ? "300%" : flags.Contains("e2") ? "200%" : flags.Contains("e3") ? "150%" :
                 flags.Contains("e4") ? "75%" : flags.Contains("e5") ? "50%" : flags.Contains("e6") ? "33%" : flags.Contains("e7") ? "25%" : "100%";
-            o.HatStrength = flags.Contains("h1") ? "50%" : flags.Contains("h2") ? "75%" : "25%";
+            o.HatStrength = flags.Contains("h1") ? "50%" : flags.Contains("h2") ? "75%" : flags.Contains("h3") ? "Off" : "25%";
+            o.FieldHatStrength = flags.Contains("f1") ? "25%" : flags.Contains("f2") ? "50%" : flags.Contains("f3") ? "75%" : "Off";
             return o;
         }
 
@@ -107,7 +110,8 @@ namespace DW2Randomizer.Core
             flags += EncounterRate == "300%" ? "e1" : EncounterRate == "200%" ? "e2" : EncounterRate == "150%" ? "e3" :
                 EncounterRate == "75%" ? "e4" : EncounterRate == "50%" ? "e5" : EncounterRate == "33%" ? "e6" :
                 EncounterRate == "25%" ? "e7" : "";
-            flags += HatStrength == "50%" ? "h1" : HatStrength == "75%" ? "h2" : "";
+            flags += HatStrength == "50%" ? "h1" : HatStrength == "75%" ? "h2" : HatStrength == "Off" ? "h3" : "";
+            flags += FieldHatStrength == "25%" ? "f1" : FieldHatStrength == "50%" ? "f2" : FieldHatStrength == "75%" ? "f3" : "";
             return flags;
         }
     }

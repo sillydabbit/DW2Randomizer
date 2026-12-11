@@ -59,6 +59,8 @@
 			this.cboEncounterRate = new System.Windows.Forms.ComboBox();
 			this.cboHatStrength = new System.Windows.Forms.ComboBox();
 			this.lblHatStrength = new System.Windows.Forms.Label();
+			this.cboFieldHatStrength = new System.Windows.Forms.ComboBox();
+			this.lblFieldHatStrength = new System.Windows.Forms.Label();
 			this.label10 = new System.Windows.Forms.Label();
 			this.chkGPRandomize = new System.Windows.Forms.CheckBox();
 			this.chkXPRandomize = new System.Windows.Forms.CheckBox();
@@ -287,6 +289,8 @@
 			this.adjustments.Controls.Add(this.cboEncounterRate);
 			this.adjustments.Controls.Add(this.cboHatStrength);
 			this.adjustments.Controls.Add(this.lblHatStrength);
+			this.adjustments.Controls.Add(this.cboFieldHatStrength);
+			this.adjustments.Controls.Add(this.lblFieldHatStrength);
 			this.adjustments.Controls.Add(this.label10);
 			this.adjustments.Controls.Add(this.chkGPRandomize);
 			this.adjustments.Controls.Add(this.chkXPRandomize);
@@ -402,6 +406,7 @@
 			this.cboHatStrength.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
 			this.cboHatStrength.FormattingEnabled = true;
 			this.cboHatStrength.Items.AddRange(new object[] {
+            "Off",
             "25%",
             "50%",
             "75%"});
@@ -418,7 +423,31 @@
 			this.lblHatStrength.Name = "lblHatStrength";
 			this.lblHatStrength.Size = new System.Drawing.Size(51, 13);
 			this.lblHatStrength.TabIndex = 34;
-			this.lblHatStrength.Text = "Myst. Hat";
+			this.lblHatStrength.Text = "Hat battle";
+			// 
+			// cboFieldHatStrength
+			// 
+			this.cboFieldHatStrength.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.cboFieldHatStrength.FormattingEnabled = true;
+			this.cboFieldHatStrength.Items.AddRange(new object[] {
+            "Off",
+            "25%",
+            "50%",
+            "75%"});
+			this.cboFieldHatStrength.Location = new System.Drawing.Point(436, 111);
+			this.cboFieldHatStrength.Name = "cboFieldHatStrength";
+			this.cboFieldHatStrength.Size = new System.Drawing.Size(58, 21);
+			this.cboFieldHatStrength.TabIndex = 37;
+			this.cboFieldHatStrength.SelectedIndexChanged += new System.EventHandler(this.determineFlags);
+			// 
+			// lblFieldHatStrength
+			// 
+			this.lblFieldHatStrength.AutoSize = true;
+			this.lblFieldHatStrength.Location = new System.Drawing.Point(383, 115);
+			this.lblFieldHatStrength.Name = "lblFieldHatStrength";
+			this.lblFieldHatStrength.Size = new System.Drawing.Size(47, 13);
+			this.lblFieldHatStrength.TabIndex = 36;
+			this.lblFieldHatStrength.Text = "Hat field";
 			// 
 			// label10
 			// 
@@ -872,6 +901,8 @@
         private System.Windows.Forms.ComboBox cboEncounterRate;
         private System.Windows.Forms.ComboBox cboHatStrength;
         private System.Windows.Forms.Label lblHatStrength;
+        private System.Windows.Forms.ComboBox cboFieldHatStrength;
+        private System.Windows.Forms.Label lblFieldHatStrength;
         private System.Windows.Forms.Label label10;
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label11;
