@@ -1351,6 +1351,10 @@ namespace DW2Randomizer.Core
             return false;
         }
 
+        // Large map: places that aren't tied to a landmass go on the later continents (2-4), never on Midenhall's (0)
+        // or Hamlin's (1), the same way the small map keeps its starting zones clear.
+        static readonly int[] LaterLandmasses = { 2, 3, 4 };
+
         private bool randomizeMapv2(Random r1)
         {
             int placementTries = 0;
@@ -1717,7 +1721,7 @@ namespace DW2Randomizer.Core
                 if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 117 : 245);
                 int y = r1.Next() % (opt.SmallMap ? 117 : 245);
-                if (validPlot(y, x, 10, 10, new int[] { 0, 1, 2, 3, 4 }))
+                if (validPlot(y, x, 10, 10, LaterLandmasses))
                 {
                     for (int lnJ = 1; lnJ <= 5; lnJ++)
                         for (int lnK = 1; lnK <= 5; lnK++)
@@ -1889,7 +1893,7 @@ namespace DW2Randomizer.Core
                 if (++placementTries > MaxPlacementTries) return false; // no legal spot left: start the map over
                 int x = r1.Next() % (opt.SmallMap ? 120 : 248);
                 int y = r1.Next() % (opt.SmallMap ? 122 : 250);
-                if (validPlot(y, x, 6, 8, new int[] { 0, 1, 2, 3, 4 }))
+                if (validPlot(y, x, 6, 8, LaterLandmasses))
                 {
                     int rhoneCaveX = r1.Next() % 6;
                     for (int lnJ = 0; lnJ < 6; lnJ++)
@@ -1993,7 +1997,7 @@ namespace DW2Randomizer.Core
                 int x = r1.Next() % (opt.SmallMap ? 125 : 253);
                 int y = r1.Next() % (opt.SmallMap ? 125 : 253);
 
-                if (validPlot(y, x, 2, 2, (lnI == 0 || lnI == 1 ? new int[] { 0 } : lnI == 6 ? new int[] { 5 } : new int[] { 0, 1, 2, 3, 4 })))
+                if (validPlot(y, x, 2, 2, (lnI == 0 || lnI == 1 ? new int[] { 0 } : lnI == 6 ? new int[] { 5 } : LaterLandmasses)))
                 {
                     map[y + 0, x + 0] = 0x00;
                     map[y + 0, x + 1] = 0x12;
@@ -2045,7 +2049,7 @@ namespace DW2Randomizer.Core
                 int x = r1.Next() % (opt.SmallMap ? 125 : 253);
                 int y = r1.Next() % (opt.SmallMap ? 125 : 253);
 
-                if (validPlot(y, x, 1, 2, (lnI == 0 ? new int[] { 0 } : lnI == 1 ? new int[] { 1 } : lnI == 2 ? new int[] { 3 } : new int[] { 0, 1, 2, 3, 4 })))
+                if (validPlot(y, x, 1, 2, (lnI == 0 ? new int[] { 0 } : lnI == 1 ? new int[] { 1 } : lnI == 2 ? new int[] { 3 } : LaterLandmasses)))
                 {
                     map[y, x + 0] = 0x0e;
                     map[y, x + 1] = 0x0f;
@@ -2095,7 +2099,7 @@ namespace DW2Randomizer.Core
                 int x = r1.Next() % (opt.SmallMap ? 125 : 253);
                 int y = r1.Next() % (opt.SmallMap ? 125 : 253);
 
-                if (validPlot(y, x, 1, 1, (lnI == 1 ? new int[] { 0 } : lnI == 8 ? new int[] { 1 } : lnI == 7 ? new int[] { 2 } : lnI == 6 ? new int[] { 5 } : new int[] { 0, 1, 2, 3, 4 })))
+                if (validPlot(y, x, 1, 1, (lnI == 1 ? new int[] { 0 } : lnI == 8 ? new int[] { 1 } : lnI == 7 ? new int[] { 2 } : lnI == 6 ? new int[] { 5 } : LaterLandmasses)))
                 {
                     map[y, x] = 0x0b;
 
@@ -2127,7 +2131,7 @@ namespace DW2Randomizer.Core
                 int x = r1.Next() % (opt.SmallMap ? 123 : 253);
                 int y = r1.Next() % (opt.SmallMap ? 123 : 253);
 
-                if (validPlot(y, x, 1, 1, (lnI == 2 ? new int[] { 0 } : lnI == 3 ? new int[] { 1 } : lnI == 4 ? new int[] { 5 } : new int[] { 0, 1, 2, 3, 4 })))
+                if (validPlot(y, x, 1, 1, (lnI == 2 ? new int[] { 0 } : lnI == 3 ? new int[] { 1 } : lnI == 4 ? new int[] { 5 } : LaterLandmasses)))
                 {
                     map[y, x] = 0x0c;
 
@@ -2150,7 +2154,7 @@ namespace DW2Randomizer.Core
                 int y = r1.Next() % (opt.SmallMap ? 125 : 253);
 
                 // Need to make sure it's a valid 7x7 plot due to dropping with the Cloak of wind...
-                if (validPlot(y, x, 7, 7, (lnI == 0 ? new int[] { 0, 1 } : new int[] { 0, 1, 2, 3, 4 })))
+                if (validPlot(y, x, 7, 7, (lnI == 0 ? new int[] { 0, 1 } : LaterLandmasses)))
                 {
                     map[y + 3, x + 3] = 0x0a;
 
@@ -2196,6 +2200,18 @@ namespace DW2Randomizer.Core
                             monsterZones[mzY, mzX] += (64 * (r1.Next() % 4));
                     }
                 }
+
+            // A 16x16 monster zone takes the monsters of the first landmass the scan above meets, which is often a later
+            // continent that shares the zone with Midenhall's. Any zone with Midenhall's land in it gets one of Midenhall's
+            // monster sets instead. No random numbers are drawn here, so nothing after the monster zones changes.
+            bool[,] midenZone = new bool[16, 16];
+            for (int lnI = 0; lnI < 256; lnI++)
+                for (int lnJ = 0; lnJ < 256; lnJ++)
+                    if (island[lnI, lnJ] == 0) midenZone[lnI / 16, lnJ / 16] = true;
+            for (int mzY = 0; mzY < 16; mzY++)
+                for (int mzX = 0; mzX < 16; mzX++)
+                    if (midenZone[mzY, mzX] && monsterZones[mzY, mzX] != 0xff && (monsterZones[mzY, mzX] & 0x3f) >= 9)
+                        monsterZones[mzY, mzX] = (monsterZones[mzY, mzX] & 0xc0) | ((monsterZones[mzY, mzX] & 0x3f) % 9);
 
             // Later placements (caves, towns, monoliths, treasure spots...) can land on the Moon Tower's lagoon,
             // water gate or channel and cut off the way to the tower. Start the map over if any of it changed.
