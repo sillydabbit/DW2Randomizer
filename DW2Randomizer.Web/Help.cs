@@ -11,6 +11,7 @@ namespace DW2Randomizer.Web
         public const string XPReq = "Scales the experience needed for each level. 50% means you level up twice as fast.";
         public const string GPReq = "Scales what weapons and armor cost in shops.";
         public const string Encounters = "Scales how often random battles happen. 25% is a quarter as many fights.";
+        public const string Hat = "How much the Mysterious Hat cuts the MP cost of spells cast in battle. 25% is the original game. Spells never drop below 1 MP, and the hat does nothing outside battle.";
         public const string Names = "The Prince of Cannock's and Princess of Moonbrooke's names. Not part of the flags.";
         public const string XP = "Each monster gives a random amount of experience.";
         public const string GP = "Each monster drops a random amount of gold.";

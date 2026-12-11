@@ -176,6 +176,7 @@ namespace DW2Randomizer.Core
             if (string.IsNullOrEmpty(opt.XPReq)) opt.XPReq = "100%";
             if (string.IsNullOrEmpty(opt.GPReq)) opt.GPReq = "100%";
             if (string.IsNullOrEmpty(opt.EncounterRate)) opt.EncounterRate = "100%";
+            if (string.IsNullOrEmpty(opt.HatStrength)) opt.HatStrength = "25%";
             romData = (byte[])vanillaRom.Clone();
             NormalizeHeader(romData);
         }
@@ -227,6 +228,7 @@ namespace DW2Randomizer.Core
                 speedUpWaitMusic();
             if (opt.Experimental)
                 experimentalSpeedHacks();
+            setHatStrength();
             skipPrologue();
             reviveAllCharsOnCOD();
             result.ChecksumRom = (byte[])romData.Clone();
@@ -4524,6 +4526,23 @@ namespace DW2Randomizer.Core
                 romData[byteValStart + 3] = xp1;
                 romData[byteValStart + 8] = (byte)((romData[byteValStart + 8] % 64) + xp2);
                 romData[byteValStart + 9] = (byte)((romData[byteValStart + 9] % 64) + xp3);
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds the battle MP costs used while the Mysterious Hat is equipped (bank 4 $B4F9; field casting never
+        /// checks the hat). Spell ids 1-15 cost romData[0x13509 + id] normally and romData[0x13518 + id] with the hat.
+        /// cost - max(1, cost * p / 100), at least 1, gives the game's own table at 25%, so 25% writes nothing.
+        /// Uses no randomness. Runs after spell strengths, so it starts from whatever normal costs those left.
+        /// </summary>
+        private void setHatStrength()
+        {
+            int percent = opt.HatStrength == "50%" ? 50 : opt.HatStrength == "75%" ? 75 : 25;
+            if (percent == 25) return;
+            for (int id = 1; id <= 15; id++)
+            {
+                int cost = romData[0x13509 + id];
+                romData[0x13518 + id] = (byte)Math.Max(1, cost - Math.Max(1, cost * percent / 100));
             }
         }
 
