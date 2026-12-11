@@ -4693,133 +4693,140 @@ namespace DW2Randomizer.Core
                 0x50, 0x08,           // $9003          BVC UPNL
                 0xad, 0xb1, 0x60,     // $9005          LDA $60B1      cursor on the top-border arrow?
                 0xf0, 0x0d,           // $9008          BEQ UPLAST     yes: wrap to the last item
-                0x4c, 0x34, 0x90,     // $900A          JMP UPDEC      no (row > 0 here): move up one row
+                0x4c, 0x43, 0x90,     // $900A          JMP UPDEC      no (row > 0 here): move up one row
                 0xa5, 0x83,           // $900D UPNL     LDA $83        row
-                0xd0, 0x23,           // $900F          BNE UPDEC
+                0xd0, 0x32,           // $900F          BNE UPDEC
                 0xa5, 0x59,           // $9011          LDA $59        row 0: name grid keeps its vanilla stop
                 0xc9, 0x44,           // $9013          CMP #$44
-                0xf0, 0x28,           // $9015          BEQ UPRTS
-                0x20, 0x98, 0x90,     // $9017 UPLAST   JSR MAXROW     wrap to the last row
-                0x85, 0x10,           // $901A          STA $10
-                0x20, 0xa9, 0x90,     // $901C          JSR GAPMENU    spell list / battle items: skip empty slots
-                0xd0, 0x0e,           // $901F          BNE UPSET
-                0xa5, 0x10,           // $9021 UPSCAN   LDA $10
-                0xf0, 0x0a,           // $9023          BEQ UPSET
-                0x20, 0xb6, 0x90,     // $9025          JSR FILLED
-                0xb0, 0x05,           // $9028          BCS UPSET
-                0xc6, 0x10,           // $902A          DEC $10
-                0x4c, 0x21, 0x90,     // $902C          JMP UPSCAN
-                0xa5, 0x10,           // $902F UPSET    LDA $10
-                0x4c, 0xd3, 0x90,     // $9031          JMP SETROW
-                0xad, 0xb1, 0x60,     // $9034 UPDEC    LDA $60B1      vanilla $B2BC: one row up
-                0x38,                 // $9037          SEC
-                0xe9, 0x02,           // $9038          SBC #$02
-                0x8d, 0xb1, 0x60,     // $903A          STA $60B1
-                0xc6, 0x83,           // $903D          DEC $83
-                0x60,                 // $903F UPRTS    RTS
-                0x2c, 0xaa, 0x60,     // $9040 DOWN     BIT $60AA      linked page and on the arrow: go to row 0 (vanilla)
-                0x50, 0x0a,           // $9043          BVC DNNA
-                0xad, 0xb1, 0x60,     // $9045          LDA $60B1
-                0xd0, 0x05,           // $9048          BNE DNNA
-                0xa9, 0x00,           // $904A          LDA #$00
-                0x4c, 0xd3, 0x90,     // $904C          JMP SETROW
-                0x20, 0x98, 0x90,     // $904F DNNA     JSR MAXROW
-                0xc5, 0x83,           // $9052          CMP $83
-                0xf0, 0x29,           // $9054          BEQ DNWRAP     on the last row
-                0x90, 0x27,           // $9056          BCC DNWRAP
-                0xa5, 0x59,           // $9058          LDA $59
-                0xc9, 0x44,           // $905A          CMP #$44
-                0xd0, 0x06,           // $905C          BNE DNGAP
-                0x20, 0xde, 0x90,     // $905E          JSR GRIDADJ    vanilla $B21E for the name grid
-                0x4c, 0x73, 0x90,     // $9061          JMP DNINC
-                0x20, 0xa9, 0x90,     // $9064 DNGAP    JSR GAPMENU
-                0xd0, 0x0a,           // $9067          BNE DNINC
-                0xa5, 0x83,           // $9069          LDA $83        next slot empty: wrap
-                0x18,                 // $906B          CLC
-                0x69, 0x01,           // $906C          ADC #$01
-                0x20, 0xb6, 0x90,     // $906E          JSR FILLED
-                0x90, 0x0c,           // $9071          BCC DNWRAP
-                0xad, 0xb1, 0x60,     // $9073 DNINC    LDA $60B1      one row down
-                0x18,                 // $9076          CLC
-                0x69, 0x02,           // $9077          ADC #$02
-                0x8d, 0xb1, 0x60,     // $9079          STA $60B1
-                0xe6, 0x83,           // $907C          INC $83
-                0x60,                 // $907E          RTS
-                0xa5, 0x59,           // $907F DNWRAP   LDA $59
-                0xc9, 0x44,           // $9081          CMP #$44
-                0xf0, 0x12,           // $9083          BEQ DNRTS      name grid keeps its vanilla stop
-                0x2c, 0xaa, 0x60,     // $9085          BIT $60AA
-                0x50, 0x08,           // $9088          BVC DNTOP
-                0xa9, 0x00,           // $908A          LDA #$00       battle items: to the arrow
-                0x85, 0x83,           // $908C          STA $83
-                0x8d, 0xb1, 0x60,     // $908E          STA $60B1
-                0x60,                 // $9091          RTS
-                0xa9, 0x00,           // $9092 DNTOP    LDA #$00
-                0x4c, 0xd3, 0x90,     // $9094          JMP SETROW
-                0x60,                 // $9097 DNRTS    RTS
-                0xa5, 0x59,           // $9098 MAXROW   LDA $59        last row: 2 for message speed, else ($60A3 - 3) / 2
-                0xc9, 0x45,           // $909A          CMP #$45
-                0xd0, 0x03,           // $909C          BNE MR1
-                0xa9, 0x02,           // $909E          LDA #$02
+                0xf0, 0x37,           // $9015          BEQ UPRTS
+                0x20, 0xb8, 0x90,     // $9017 UPLAST   JSR GAPMENU    wrap to the last row
+                0xf0, 0x06,           // $901A          BEQ UPGAP
+                0x20, 0xa7, 0x90,     // $901C          JSR MAXROW
+                0x4c, 0xe2, 0x90,     // $901F          JMP SETROW
+                0xa9, 0x00,           // $9022 UPGAP    LDA #$00       spell list / battle items: last row of the filled run from row 0,
+                0x85, 0x10,           // $9024          STA $10        the same row vanilla's Down stops at
+                0x20, 0xa7, 0x90,     // $9026 UPSCAN   JSR MAXROW
+                0xc5, 0x10,           // $9029          CMP $10
+                0xf0, 0x11,           // $902B          BEQ UPSET
+                0x90, 0x0f,           // $902D          BCC UPSET
+                0xa5, 0x10,           // $902F          LDA $10
+                0x18,                 // $9031          CLC
+                0x69, 0x01,           // $9032          ADC #$01
+                0x20, 0xc5, 0x90,     // $9034          JSR FILLED
+                0x90, 0x05,           // $9037          BCC UPSET
+                0xe6, 0x10,           // $9039          INC $10
+                0x4c, 0x26, 0x90,     // $903B          JMP UPSCAN
+                0xa5, 0x10,           // $903E UPSET    LDA $10
+                0x4c, 0xe2, 0x90,     // $9040          JMP SETROW
+                0xad, 0xb1, 0x60,     // $9043 UPDEC    LDA $60B1      vanilla $B2BC: one row up
+                0x38,                 // $9046          SEC
+                0xe9, 0x02,           // $9047          SBC #$02
+                0x8d, 0xb1, 0x60,     // $9049          STA $60B1
+                0xc6, 0x83,           // $904C          DEC $83
+                0x60,                 // $904E UPRTS    RTS
+                0x2c, 0xaa, 0x60,     // $904F DOWN     BIT $60AA      linked page and on the arrow: go to row 0 (vanilla)
+                0x50, 0x0a,           // $9052          BVC DNNA
+                0xad, 0xb1, 0x60,     // $9054          LDA $60B1
+                0xd0, 0x05,           // $9057          BNE DNNA
+                0xa9, 0x00,           // $9059          LDA #$00
+                0x4c, 0xe2, 0x90,     // $905B          JMP SETROW
+                0x20, 0xa7, 0x90,     // $905E DNNA     JSR MAXROW
+                0xc5, 0x83,           // $9061          CMP $83
+                0xf0, 0x29,           // $9063          BEQ DNWRAP     on the last row
+                0x90, 0x27,           // $9065          BCC DNWRAP
+                0xa5, 0x59,           // $9067          LDA $59
+                0xc9, 0x44,           // $9069          CMP #$44
+                0xd0, 0x06,           // $906B          BNE DNGAP
+                0x20, 0xed, 0x90,     // $906D          JSR GRIDADJ    vanilla $B21E for the name grid
+                0x4c, 0x82, 0x90,     // $9070          JMP DNINC
+                0x20, 0xb8, 0x90,     // $9073 DNGAP    JSR GAPMENU
+                0xd0, 0x0a,           // $9076          BNE DNINC
+                0xa5, 0x83,           // $9078          LDA $83        next slot empty: wrap
+                0x18,                 // $907A          CLC
+                0x69, 0x01,           // $907B          ADC #$01
+                0x20, 0xc5, 0x90,     // $907D          JSR FILLED
+                0x90, 0x0c,           // $9080          BCC DNWRAP
+                0xad, 0xb1, 0x60,     // $9082 DNINC    LDA $60B1      one row down
+                0x18,                 // $9085          CLC
+                0x69, 0x02,           // $9086          ADC #$02
+                0x8d, 0xb1, 0x60,     // $9088          STA $60B1
+                0xe6, 0x83,           // $908B          INC $83
+                0x60,                 // $908D          RTS
+                0xa5, 0x59,           // $908E DNWRAP   LDA $59
+                0xc9, 0x44,           // $9090          CMP #$44
+                0xf0, 0x12,           // $9092          BEQ DNRTS      name grid keeps its vanilla stop
+                0x2c, 0xaa, 0x60,     // $9094          BIT $60AA
+                0x50, 0x08,           // $9097          BVC DNTOP
+                0xa9, 0x00,           // $9099          LDA #$00       battle items: to the arrow
+                0x85, 0x83,           // $909B          STA $83
+                0x8d, 0xb1, 0x60,     // $909D          STA $60B1
                 0x60,                 // $90A0          RTS
-                0xad, 0xa3, 0x60,     // $90A1 MR1      LDA $60A3
-                0x38,                 // $90A4          SEC
-                0xe9, 0x03,           // $90A5          SBC #$03
-                0x4a,                 // $90A7          LSR A
-                0x60,                 // $90A8          RTS
-                0xa5, 0x59,           // $90A9 GAPMENU  LDA $59        Z set for the menus that can have empty slots
-                0xc9, 0x07,           // $90AB          CMP #$07
-                0xf0, 0x06,           // $90AD          BEQ GMR
-                0xc9, 0x08,           // $90AF          CMP #$08
-                0xf0, 0x02,           // $90B1          BEQ GMR
-                0xc9, 0x22,           // $90B3          CMP #$22
-                0x60,                 // $90B5 GMR      RTS
-                0xaa,                 // $90B6 FILLED   TAX            carry set if slot (column $82, row A) is filled
-                0xad, 0xa5, 0x60,     // $90B7          LDA $60A5
-                0xf0, 0x0c,           // $90BA          BEQ FSGL
-                0xa5, 0x82,           // $90BC          LDA $82
-                0xca,                 // $90BE FLOOP    DEX
-                0x30, 0x08,           // $90BF          BMI FIDX
-                0x18,                 // $90C1          CLC
-                0x6d, 0xc4, 0x60,     // $90C2          ADC $60C4
-                0x4c, 0xbe, 0x90,     // $90C5          JMP FLOOP
-                0x8a,                 // $90C8 FSGL     TXA
-                0xaa,                 // $90C9 FIDX     TAX
-                0xbd, 0xba, 0x60,     // $90CA          LDA $60BA,X
-                0xf0, 0x02,           // $90CD          BEQ FNO
-                0x38,                 // $90CF          SEC
-                0x60,                 // $90D0          RTS
-                0x18,                 // $90D1 FNO      CLC
-                0x60,                 // $90D2          RTS
-                0x85, 0x83,           // $90D3 SETROW   STA $83        row A: $83 = A, $60B1 = $60B3 + 2A
-                0x0a,                 // $90D5          ASL A
-                0x18,                 // $90D6          CLC
-                0x6d, 0xb3, 0x60,     // $90D7          ADC $60B3
-                0x8d, 0xb1, 0x60,     // $90DA          STA $60B1
-                0x60,                 // $90DD          RTS
-                0xa5, 0x83,           // $90DE GRIDADJ  LDA $83        copy of vanilla $B21E
-                0xc9, 0x04,           // $90E0          CMP #$04
-                0xd0, 0x1d,           // $90E2          BNE GARTS
-                0xa5, 0x82,           // $90E4          LDA $82
-                0xc9, 0x07,           // $90E6          CMP #$07
-                0xf0, 0x0e,           // $90E8          BEQ GA7
-                0xc9, 0x08,           // $90EA          CMP #$08
-                0x90, 0x13,           // $90EC          BCC GARTS
-                0xa9, 0x09,           // $90EE          LDA #$09
-                0x85, 0x82,           // $90F0          STA $82
-                0xa9, 0x13,           // $90F2          LDA #$13
-                0x8d, 0xb0, 0x60,     // $90F4          STA $60B0
-                0x60,                 // $90F7          RTS
-                0xa9, 0x06,           // $90F8 GA7      LDA #$06
-                0x85, 0x82,           // $90FA          STA $82
-                0xa9, 0x0d,           // $90FC          LDA #$0D
-                0x8d, 0xb0, 0x60,     // $90FE          STA $60B0
-                0x60,                 // $9101 GARTS    RTS
+                0xa9, 0x00,           // $90A1 DNTOP    LDA #$00
+                0x4c, 0xe2, 0x90,     // $90A3          JMP SETROW
+                0x60,                 // $90A6 DNRTS    RTS
+                0xa5, 0x59,           // $90A7 MAXROW   LDA $59        last row: 2 for message speed, else ($60A3 - 3) / 2
+                0xc9, 0x45,           // $90A9          CMP #$45
+                0xd0, 0x03,           // $90AB          BNE MR1
+                0xa9, 0x02,           // $90AD          LDA #$02
+                0x60,                 // $90AF          RTS
+                0xad, 0xa3, 0x60,     // $90B0 MR1      LDA $60A3
+                0x38,                 // $90B3          SEC
+                0xe9, 0x03,           // $90B4          SBC #$03
+                0x4a,                 // $90B6          LSR A
+                0x60,                 // $90B7          RTS
+                0xa5, 0x59,           // $90B8 GAPMENU  LDA $59        Z set for the menus that can have empty slots
+                0xc9, 0x07,           // $90BA          CMP #$07
+                0xf0, 0x06,           // $90BC          BEQ GMR
+                0xc9, 0x08,           // $90BE          CMP #$08
+                0xf0, 0x02,           // $90C0          BEQ GMR
+                0xc9, 0x22,           // $90C2          CMP #$22
+                0x60,                 // $90C4 GMR      RTS
+                0xaa,                 // $90C5 FILLED   TAX            carry set if slot (column $82, row A) is filled
+                0xad, 0xa5, 0x60,     // $90C6          LDA $60A5
+                0xf0, 0x0c,           // $90C9          BEQ FSGL
+                0xa5, 0x82,           // $90CB          LDA $82
+                0xca,                 // $90CD FLOOP    DEX
+                0x30, 0x08,           // $90CE          BMI FIDX
+                0x18,                 // $90D0          CLC
+                0x6d, 0xc4, 0x60,     // $90D1          ADC $60C4
+                0x4c, 0xcd, 0x90,     // $90D4          JMP FLOOP
+                0x8a,                 // $90D7 FSGL     TXA
+                0xaa,                 // $90D8 FIDX     TAX
+                0xbd, 0xba, 0x60,     // $90D9          LDA $60BA,X
+                0xf0, 0x02,           // $90DC          BEQ FNO
+                0x38,                 // $90DE          SEC
+                0x60,                 // $90DF          RTS
+                0x18,                 // $90E0 FNO      CLC
+                0x60,                 // $90E1          RTS
+                0x85, 0x83,           // $90E2 SETROW   STA $83        row A: $83 = A, $60B1 = $60B3 + 2A
+                0x0a,                 // $90E4          ASL A
+                0x18,                 // $90E5          CLC
+                0x6d, 0xb3, 0x60,     // $90E6          ADC $60B3
+                0x8d, 0xb1, 0x60,     // $90E9          STA $60B1
+                0x60,                 // $90EC          RTS
+                0xa5, 0x83,           // $90ED GRIDADJ  LDA $83        copy of vanilla $B21E
+                0xc9, 0x04,           // $90EF          CMP #$04
+                0xd0, 0x1d,           // $90F1          BNE GARTS
+                0xa5, 0x82,           // $90F3          LDA $82
+                0xc9, 0x07,           // $90F5          CMP #$07
+                0xf0, 0x0e,           // $90F7          BEQ GA7
+                0xc9, 0x08,           // $90F9          CMP #$08
+                0x90, 0x13,           // $90FB          BCC GARTS
+                0xa9, 0x09,           // $90FD          LDA #$09
+                0x85, 0x82,           // $90FF          STA $82
+                0xa9, 0x13,           // $9101          LDA #$13
+                0x8d, 0xb0, 0x60,     // $9103          STA $60B0
+                0x60,                 // $9106          RTS
+                0xa9, 0x06,           // $9107 GA7      LDA #$06
+                0x85, 0x82,           // $9109          STA $82
+                0xa9, 0x0d,           // $910B          LDA #$0D
+                0x8d, 0xb0, 0x60,     // $910D          STA $60B0
+                0x60,                 // $9110 GARTS    RTS
             };
             Array.Copy(code, 0, romData, menuWrapRoutine, code.Length);
             romData[menuWrapSlots] = 0x00;       // slot 4 = $9000 (Up)
             romData[menuWrapSlots + 1] = 0x90;
-            romData[menuWrapSlots + 2] = 0x40;   // slot 5 = $9040 (Down)
+            romData[menuWrapSlots + 2] = 0x4f;   // slot 5 = $904F (Down)
             romData[menuWrapSlots + 3] = 0x90;
 
             byte[] up = { 0x20, 0x0f, 0xb2, 0x20, 0x97, 0xfe, 0xe4, 0x4c, 0x14, 0xb2, 0xea, 0xea, 0xea }; // JSR $B20F / JSR $FE97 / .db $E4 / JMP $B214
