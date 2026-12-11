@@ -156,7 +156,8 @@ namespace DW2Randomizer
                 Intensity = radSlightIntensity.Checked ? 1 : radModerateIntensity.Checked ? 2 : radHeavyIntensity.Checked ? 3 : 4,
                 GPReq = (string)cboGPReq.SelectedItem,
                 XPReq = (string)cboXPReq.SelectedItem,
-                EncounterRate = (string)cboEncounterRate.SelectedItem
+                EncounterRate = (string)cboEncounterRate.SelectedItem,
+                HatStrength = (string)cboHatStrength.SelectedItem
             };
         }
 
@@ -337,6 +338,7 @@ namespace DW2Randomizer
             cboXPReq.SelectedItem = (txtFlags.Text.Contains("x1") ? "75%" : txtFlags.Text.Contains("x2") ? "50%" : txtFlags.Text.Contains("x3") ? "33%" : "100%");
 			cboEncounterRate.SelectedItem = (txtFlags.Text.Contains("e1") ? "300%" : txtFlags.Text.Contains("e2") ? "200%" : txtFlags.Text.Contains("e3") ? "150%" : 
             txtFlags.Text.Contains("e4") ? "75%" : txtFlags.Text.Contains("e5") ? "50%" : txtFlags.Text.Contains("e6") ? "33%" : txtFlags.Text.Contains("e7") ? "25%" : "100%");
+            cboHatStrength.SelectedItem = (txtFlags.Text.Contains("h1") ? "50%" : txtFlags.Text.Contains("h2") ? "75%" : "25%");
 			loading = false;
         }
 
@@ -393,6 +395,7 @@ namespace DW2Randomizer
             flags += ((string)cboEncounterRate.SelectedItem == "300%" ? "e1" : (string)cboEncounterRate.SelectedItem == "200%" ? "e2" : (string)cboEncounterRate.SelectedItem == "150%" ? "e3" : 
                 (string)cboEncounterRate.SelectedItem == "75%" ? "e4" : (string)cboEncounterRate.SelectedItem == "50%" ? "e5" : (string)cboEncounterRate.SelectedItem == "33%" ? "e6" : 
                 (string)cboEncounterRate.SelectedItem == "25%" ? "e7" : "");
+            flags += ((string)cboHatStrength.SelectedItem == "50%" ? "h1" : (string)cboHatStrength.SelectedItem == "75%" ? "h2" : "");
             txtFlags.Text = flags;
         }
 

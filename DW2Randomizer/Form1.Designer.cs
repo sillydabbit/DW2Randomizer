@@ -57,6 +57,8 @@
 			this.txtPrincessName = new System.Windows.Forms.TextBox();
 			this.txtPrinceName = new System.Windows.Forms.TextBox();
 			this.cboEncounterRate = new System.Windows.Forms.ComboBox();
+			this.cboHatStrength = new System.Windows.Forms.ComboBox();
+			this.lblHatStrength = new System.Windows.Forms.Label();
 			this.label10 = new System.Windows.Forms.Label();
 			this.chkGPRandomize = new System.Windows.Forms.CheckBox();
 			this.chkXPRandomize = new System.Windows.Forms.CheckBox();
@@ -283,6 +285,8 @@
 			this.adjustments.Controls.Add(this.txtPrincessName);
 			this.adjustments.Controls.Add(this.txtPrinceName);
 			this.adjustments.Controls.Add(this.cboEncounterRate);
+			this.adjustments.Controls.Add(this.cboHatStrength);
+			this.adjustments.Controls.Add(this.lblHatStrength);
 			this.adjustments.Controls.Add(this.label10);
 			this.adjustments.Controls.Add(this.chkGPRandomize);
 			this.adjustments.Controls.Add(this.chkXPRandomize);
@@ -392,6 +396,29 @@
 			this.cboEncounterRate.Size = new System.Drawing.Size(121, 21);
 			this.cboEncounterRate.TabIndex = 18;
 			this.cboEncounterRate.SelectedIndexChanged += new System.EventHandler(this.determineFlags);
+			// 
+			// cboHatStrength
+			// 
+			this.cboHatStrength.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.cboHatStrength.FormattingEnabled = true;
+			this.cboHatStrength.Items.AddRange(new object[] {
+            "25%",
+            "50%",
+            "75%"});
+			this.cboHatStrength.Location = new System.Drawing.Point(436, 84);
+			this.cboHatStrength.Name = "cboHatStrength";
+			this.cboHatStrength.Size = new System.Drawing.Size(58, 21);
+			this.cboHatStrength.TabIndex = 35;
+			this.cboHatStrength.SelectedIndexChanged += new System.EventHandler(this.determineFlags);
+			// 
+			// lblHatStrength
+			// 
+			this.lblHatStrength.AutoSize = true;
+			this.lblHatStrength.Location = new System.Drawing.Point(383, 88);
+			this.lblHatStrength.Name = "lblHatStrength";
+			this.lblHatStrength.Size = new System.Drawing.Size(51, 13);
+			this.lblHatStrength.TabIndex = 34;
+			this.lblHatStrength.Text = "Myst. Hat";
 			// 
 			// label10
 			// 
@@ -843,6 +870,8 @@
         private System.Windows.Forms.CheckBox chkGPRandomize;
         private System.Windows.Forms.CheckBox chkXPRandomize;
         private System.Windows.Forms.ComboBox cboEncounterRate;
+        private System.Windows.Forms.ComboBox cboHatStrength;
+        private System.Windows.Forms.Label lblHatStrength;
         private System.Windows.Forms.Label label10;
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label11;
