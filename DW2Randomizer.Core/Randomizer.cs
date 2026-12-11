@@ -1764,6 +1764,8 @@ namespace DW2Randomizer.Core
                     riverX = (riverX == 256 ? 0 : riverX);
                     while (island[y + 2, riverX] != maxLake)
                     {
+                        // A row with no open sea in it would be dug forever: start the map over instead.
+                        if (moonTiles.Count >= 256) return false;
                         map[y + 2, riverX] = 0x04;
                         moonTiles.Add(((y + 2) * 256 + riverX) * 256 + 0x04);
                         riverX++;
