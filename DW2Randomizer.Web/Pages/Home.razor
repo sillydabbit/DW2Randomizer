@@ -110,8 +110,12 @@
                             <select @bind="opt.EncounterRate" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.Encounters))">@foreach (var v in encounterChoices) { <option value="@v">@v</option> }</select>
                         </div>
                         <div class="line" @onmouseenter="@(() => ShowHelp(Help.Hat))">
-                            <span class="key">MYST. HAT</span>
+                            <span class="key">HAT BATTLE</span>
                             <select @bind="opt.HatStrength" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.Hat))">@foreach (var v in hatChoices) { <option value="@v">@v</option> }</select>
+                        </div>
+                        <div class="line" @onmouseenter="@(() => ShowHelp(Help.FieldHat))">
+                            <span class="key">HAT FIELD</span>
+                            <select @bind="opt.FieldHatStrength" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.FieldHat))">@foreach (var v in fieldHatChoices) { <option value="@v">@v</option> }</select>
                         </div>
                         <div class="line" @onmouseenter="@(() => ShowHelp(Help.Names))">
                             <span class="key">PRINCE</span>
@@ -230,7 +234,8 @@
     static readonly (int, string)[] intensities = { (1, "LIGHT"), (2, "SILLY"), (3, "RIDICULOUS"), (4, "LUDICROUS!") };
     static readonly string[] reqChoices = { "100%", "75%", "50%", "33%" };
     static readonly string[] encounterChoices = { "300%", "200%", "150%", "100%", "75%", "50%", "33%", "25%" };
-    static readonly string[] hatChoices = { "25%", "50%", "75%" };
+    static readonly string[] hatChoices = { "Off", "25%", "50%", "75%" };
+    static readonly string[] fieldHatChoices = { "Off", "25%", "50%", "75%" };
 
     // The community's standard race flags (small map, Ridiculous, 50% XP and gold, 25% encounters).
     public const string StandardFlags = "RXGUuQMZLSHCTAamVYr3g2x2e7";
@@ -431,7 +436,9 @@
         if (opt.Treasures) yield return "RANDOM TREASURES";
         if (opt.ChangeStatsToRemix) yield return "REMIX STATS";
         yield return "XP " + opt.XPReq + ", GOLD " + opt.GPReq + ", ENCOUNTERS " + opt.EncounterRate;
-        if (opt.HatStrength != "25%") yield return "MYSTERIOUS HAT CUTS BATTLE MP " + opt.HatStrength;
+        if (opt.HatStrength == "Off") yield return "MYSTERIOUS HAT DOES NOTHING IN BATTLE";
+        else if (opt.HatStrength != "25%") yield return "MYSTERIOUS HAT CUTS BATTLE MP " + opt.HatStrength;
+        if (opt.FieldHatStrength != "Off") yield return "MYSTERIOUS HAT CUTS FIELD MP " + opt.FieldHatStrength;
         parts.Clear();
         if (opt.SpeedHacks) parts.Add("BATTLES");
         if (opt.Experimental) parts.Add("TEXT");

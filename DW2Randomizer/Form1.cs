@@ -157,7 +157,8 @@ namespace DW2Randomizer
                 GPReq = (string)cboGPReq.SelectedItem,
                 XPReq = (string)cboXPReq.SelectedItem,
                 EncounterRate = (string)cboEncounterRate.SelectedItem,
-                HatStrength = (string)cboHatStrength.SelectedItem
+                HatStrength = (string)cboHatStrength.SelectedItem,
+                FieldHatStrength = (string)cboFieldHatStrength.SelectedItem
             };
         }
 
@@ -338,7 +339,8 @@ namespace DW2Randomizer
             cboXPReq.SelectedItem = (txtFlags.Text.Contains("x1") ? "75%" : txtFlags.Text.Contains("x2") ? "50%" : txtFlags.Text.Contains("x3") ? "33%" : "100%");
 			cboEncounterRate.SelectedItem = (txtFlags.Text.Contains("e1") ? "300%" : txtFlags.Text.Contains("e2") ? "200%" : txtFlags.Text.Contains("e3") ? "150%" : 
             txtFlags.Text.Contains("e4") ? "75%" : txtFlags.Text.Contains("e5") ? "50%" : txtFlags.Text.Contains("e6") ? "33%" : txtFlags.Text.Contains("e7") ? "25%" : "100%");
-            cboHatStrength.SelectedItem = (txtFlags.Text.Contains("h1") ? "50%" : txtFlags.Text.Contains("h2") ? "75%" : "25%");
+            cboHatStrength.SelectedItem = (txtFlags.Text.Contains("h1") ? "50%" : txtFlags.Text.Contains("h2") ? "75%" : txtFlags.Text.Contains("h3") ? "Off" : "25%");
+            cboFieldHatStrength.SelectedItem = (txtFlags.Text.Contains("f1") ? "25%" : txtFlags.Text.Contains("f2") ? "50%" : txtFlags.Text.Contains("f3") ? "75%" : "Off");
 			loading = false;
         }
 
@@ -395,7 +397,8 @@ namespace DW2Randomizer
             flags += ((string)cboEncounterRate.SelectedItem == "300%" ? "e1" : (string)cboEncounterRate.SelectedItem == "200%" ? "e2" : (string)cboEncounterRate.SelectedItem == "150%" ? "e3" : 
                 (string)cboEncounterRate.SelectedItem == "75%" ? "e4" : (string)cboEncounterRate.SelectedItem == "50%" ? "e5" : (string)cboEncounterRate.SelectedItem == "33%" ? "e6" : 
                 (string)cboEncounterRate.SelectedItem == "25%" ? "e7" : "");
-            flags += ((string)cboHatStrength.SelectedItem == "50%" ? "h1" : (string)cboHatStrength.SelectedItem == "75%" ? "h2" : "");
+            flags += ((string)cboHatStrength.SelectedItem == "50%" ? "h1" : (string)cboHatStrength.SelectedItem == "75%" ? "h2" : (string)cboHatStrength.SelectedItem == "Off" ? "h3" : "");
+            flags += ((string)cboFieldHatStrength.SelectedItem == "25%" ? "f1" : (string)cboFieldHatStrength.SelectedItem == "50%" ? "f2" : (string)cboFieldHatStrength.SelectedItem == "75%" ? "f3" : "");
             txtFlags.Text = flags;
         }
 
