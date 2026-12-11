@@ -132,6 +132,7 @@
                         <Toggle Label="SPEED UP BATTLES" Flag="A" Help="@Help.SpeedHacks" @bind-Value="opt.SpeedHacks" @bind-Value:after="Sync" />
                         <Toggle Label="TEXT SPEED HACK" Flag="a" Help="@Help.TextSpeed" @bind-Value="opt.Experimental" @bind-Value:after="Sync" />
                         <Toggle Label="SPEEDY WAIT MUSIC" Flag="m" Help="@Help.WaitMusic" @bind-Value="opt.SpeedWaitMusic" @bind-Value:after="Sync" />
+                        <Toggle Label="MENU WRAP" Flag="w" Help="@Help.MenuWrap" @bind-Value="opt.MenuWrap" @bind-Value:after="Sync" />
                         <Toggle Label="ALL NPCS ARE DOGS" Help="@Help.Dogs" @bind-Value="opt.AllDogs" @bind-Value:after="SaveSettings" />
                     </div>
                 </div>
@@ -444,6 +445,7 @@
         if (opt.Experimental) parts.Add("TEXT");
         if (opt.SpeedWaitMusic) parts.Add("JINGLES");
         if (parts.Count > 0) yield return "FASTER " + string.Join(", ", parts);
+        if (opt.MenuWrap) yield return "MENU CURSORS WRAP";
         if (opt.AllDogs) yield return "EVERYONE IS A DOG";
     }
 

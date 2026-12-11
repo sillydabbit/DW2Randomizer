@@ -150,6 +150,7 @@ namespace DW2Randomizer
                 SpeedHacks = chkSpeedHacks.Checked,
                 Experimental = chkExperimental.Checked,
                 SpeedWaitMusic = chkSpeedWaitMusic.Checked,
+                MenuWrap = chkMenuWrap.Checked,
                 MonsterResists = chkMonsterResists.Checked,
                 MonsterPatterns = chkMonsterPatterns.Checked,
                 AllDogs = chkAllDogs.Checked,
@@ -328,6 +329,7 @@ namespace DW2Randomizer
             chkSpeedHacks.Checked = (txtFlags.Text.Contains("A"));
             chkExperimental.Checked = (txtFlags.Text.Contains("a"));
             chkSpeedWaitMusic.Checked = (txtFlags.Text.Contains("m"));
+            chkMenuWrap.Checked = (txtFlags.Text.Contains("w"));
             chkMonsterResists.Checked = (txtFlags.Text.Contains("V"));
             chkMonsterPatterns.Checked = (txtFlags.Text.Contains("Y"));
 
@@ -386,6 +388,8 @@ namespace DW2Randomizer
                 flags += "a";
             if (chkSpeedWaitMusic.Checked)
                 flags += "m";
+            if (chkMenuWrap.Checked)
+                flags += "w";
             if (chkMonsterResists.Checked)
                 flags += "V";
             if (chkMonsterPatterns.Checked)

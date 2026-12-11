@@ -49,6 +49,7 @@
 			this.tabAll = new System.Windows.Forms.TabControl();
 			this.adjustments = new System.Windows.Forms.TabPage();
 			this.chkSpeedWaitMusic = new System.Windows.Forms.CheckBox();
+			this.chkMenuWrap = new System.Windows.Forms.CheckBox();
 			this.chkAllDogs = new System.Windows.Forms.CheckBox();
 			this.chkExperimental = new System.Windows.Forms.CheckBox();
 			this.chkSpeedHacks = new System.Windows.Forms.CheckBox();
@@ -279,6 +280,7 @@
 			// adjustments
 			// 
 			this.adjustments.Controls.Add(this.chkSpeedWaitMusic);
+			this.adjustments.Controls.Add(this.chkMenuWrap);
 			this.adjustments.Controls.Add(this.chkAllDogs);
 			this.adjustments.Controls.Add(this.chkExperimental);
 			this.adjustments.Controls.Add(this.chkSpeedHacks);
@@ -317,6 +319,17 @@
 			this.chkSpeedWaitMusic.Text = "Speedy Wait Music (m)";
 			this.chkSpeedWaitMusic.UseVisualStyleBackColor = true;
 			this.chkSpeedWaitMusic.CheckedChanged += new System.EventHandler(this.determineFlags);
+			// 
+			// chkMenuWrap
+			// 
+			this.chkMenuWrap.AutoSize = true;
+			this.chkMenuWrap.Location = new System.Drawing.Point(363, 6);
+			this.chkMenuWrap.Name = "chkMenuWrap";
+			this.chkMenuWrap.Size = new System.Drawing.Size(92, 17);
+			this.chkMenuWrap.TabIndex = 38;
+			this.chkMenuWrap.Text = "Menu wrap (w)";
+			this.chkMenuWrap.UseVisualStyleBackColor = true;
+			this.chkMenuWrap.CheckedChanged += new System.EventHandler(this.determineFlags);
 			// 
 			// chkAllDogs
 			// 
@@ -921,6 +934,7 @@
         private System.Windows.Forms.Button btnCopyChecksum;
         private System.Windows.Forms.CheckBox chkAllDogs;
         private System.Windows.Forms.CheckBox chkSpeedWaitMusic;
+        private System.Windows.Forms.CheckBox chkMenuWrap;
         private System.Windows.Forms.CheckBox chkMonsterResists;
         private System.Windows.Forms.CheckBox chkMonsterPatterns;
     }

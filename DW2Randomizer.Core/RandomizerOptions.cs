@@ -25,6 +25,8 @@ namespace DW2Randomizer.Core
         public bool SpeedHacks;
         public bool Experimental;
         public bool SpeedWaitMusic;
+        /// <summary>Menu cursors wrap from the last row to the first and back (flag w).</summary>
+        public bool MenuWrap;
         public bool MonsterResists;
         public bool MonsterPatterns;
         public bool AllDogs;
@@ -63,6 +65,7 @@ namespace DW2Randomizer.Core
             o.SpeedHacks = flags.Contains("A");
             o.Experimental = flags.Contains("a");
             o.SpeedWaitMusic = flags.Contains("m");
+            o.MenuWrap = flags.Contains("w");
             o.MonsterResists = flags.Contains("V");
             o.MonsterPatterns = flags.Contains("Y");
 
@@ -101,6 +104,7 @@ namespace DW2Randomizer.Core
             if (SpeedHacks) flags += "A";
             if (Experimental) flags += "a";
             if (SpeedWaitMusic) flags += "m";
+            if (MenuWrap) flags += "w";
             if (MonsterResists) flags += "V";
             if (MonsterPatterns) flags += "Y";
 

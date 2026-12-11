@@ -16,6 +16,7 @@ namespace DW2Randomizer.Web
         public const string Names = "The Prince of Cannock's and Princess of Moonbrooke's names. Not part of the flags.";
         public const string XP = "Each monster gives a random amount of experience.";
         public const string GP = "Each monster drops a random amount of gold.";
+        public const string MenuWrap = "Menu cursors wrap around: pressing up on the top choice jumps to the bottom one, and down on the bottom choice jumps to the top. Left and right work as in the original game.";
         public const string SpeedHacks = "Battles move faster: shorter flashes and shaking, quicker turns, and nearly instant running away.";
         public const string TextSpeed = "Messages print faster.";
         public const string WaitMusic = "Shortens the fades and the inn, revival and victory jingles.";
