@@ -110,11 +110,11 @@
                             <select @bind="opt.EncounterRate" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.Encounters))">@foreach (var v in encounterChoices) { <option value="@v">@v</option> }</select>
                         </div>
                         <div class="line" @onmouseenter="@(() => ShowHelp(Help.Hat))">
-                            <span class="key">HAT BATTLE</span>
+                            <span class="key">M. HAT BATTLE</span>
                             <select @bind="opt.HatStrength" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.Hat))">@foreach (var v in hatChoices) { <option value="@v">@v</option> }</select>
                         </div>
                         <div class="line" @onmouseenter="@(() => ShowHelp(Help.FieldHat))">
-                            <span class="key">HAT FIELD</span>
+                            <span class="key">M. HAT FIELD</span>
                             <select @bind="opt.FieldHatStrength" @bind:after="Sync" @onfocus="@(() => ShowHelp(Help.FieldHat))">@foreach (var v in fieldHatChoices) { <option value="@v">@v</option> }</select>
                         </div>
                         <div class="line" @onmouseenter="@(() => ShowHelp(Help.Names))">

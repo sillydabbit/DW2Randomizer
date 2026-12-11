@@ -410,20 +410,20 @@
             "25%",
             "50%",
             "75%"});
-			this.cboHatStrength.Location = new System.Drawing.Point(436, 84);
+			this.cboHatStrength.Location = new System.Drawing.Point(447, 84);
 			this.cboHatStrength.Name = "cboHatStrength";
-			this.cboHatStrength.Size = new System.Drawing.Size(58, 21);
+			this.cboHatStrength.Size = new System.Drawing.Size(48, 21);
 			this.cboHatStrength.TabIndex = 35;
 			this.cboHatStrength.SelectedIndexChanged += new System.EventHandler(this.determineFlags);
 			// 
 			// lblHatStrength
 			// 
 			this.lblHatStrength.AutoSize = true;
-			this.lblHatStrength.Location = new System.Drawing.Point(383, 88);
+			this.lblHatStrength.Location = new System.Drawing.Point(378, 88);
 			this.lblHatStrength.Name = "lblHatStrength";
-			this.lblHatStrength.Size = new System.Drawing.Size(51, 13);
+			this.lblHatStrength.Size = new System.Drawing.Size(68, 13);
 			this.lblHatStrength.TabIndex = 34;
-			this.lblHatStrength.Text = "Hat battle";
+			this.lblHatStrength.Text = "M. Hat battle";
 			// 
 			// cboFieldHatStrength
 			// 
@@ -434,20 +434,20 @@
             "25%",
             "50%",
             "75%"});
-			this.cboFieldHatStrength.Location = new System.Drawing.Point(436, 111);
+			this.cboFieldHatStrength.Location = new System.Drawing.Point(447, 111);
 			this.cboFieldHatStrength.Name = "cboFieldHatStrength";
-			this.cboFieldHatStrength.Size = new System.Drawing.Size(58, 21);
+			this.cboFieldHatStrength.Size = new System.Drawing.Size(48, 21);
 			this.cboFieldHatStrength.TabIndex = 37;
 			this.cboFieldHatStrength.SelectedIndexChanged += new System.EventHandler(this.determineFlags);
 			// 
 			// lblFieldHatStrength
 			// 
 			this.lblFieldHatStrength.AutoSize = true;
-			this.lblFieldHatStrength.Location = new System.Drawing.Point(383, 115);
+			this.lblFieldHatStrength.Location = new System.Drawing.Point(378, 115);
 			this.lblFieldHatStrength.Name = "lblFieldHatStrength";
-			this.lblFieldHatStrength.Size = new System.Drawing.Size(47, 13);
+			this.lblFieldHatStrength.Size = new System.Drawing.Size(63, 13);
 			this.lblFieldHatStrength.TabIndex = 36;
-			this.lblFieldHatStrength.Text = "Hat field";
+			this.lblFieldHatStrength.Text = "M. Hat field";
 			// 
 			// label10
 			// 
