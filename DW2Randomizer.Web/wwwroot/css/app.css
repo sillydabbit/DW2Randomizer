@@ -69,7 +69,7 @@ html, body {
 }
 
 .line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 32px; }
-.key { width: 11em; flex: none; color: var(--gray); }
+.key { width: 13em; flex: none; color: var(--gray); }
 .val { word-break: break-all; }
 .sha { font-size: 8px; }
 .dim { color: var(--gray); }
@@ -165,6 +165,11 @@ select option { background: var(--black); }
 .shortcut p { margin: 2px 0 0 22px; word-break: break-word; }
 .log p { margin: 4px 0 0; word-break: break-all; }
 
+
+/* Two narrow option columns: keep the labels short enough for the dropdowns to stay beside them. */
+@media (min-width: 641px) and (max-width: 800px) {
+    .key { width: 11em; }
+}
 
 @media (max-width: 640px) {
     .cols { grid-template-columns: 1fr; }
